@@ -1,0 +1,12 @@
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/UserSettings/
+/Logs/
+.vs/
+.idea/
+*.csproj
+*.sln
+*.exe
+*.pdb

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Koi Rush • Pond race</title>
+    <meta
+      name="description"
+      content="A pixel-art race for three pearls. Play solo, challenge a friend or test movement under network delay."
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        background: #0c242c;
+        color: #ffefbe;
+        font: 16px monospace;
+        display: grid;
+        place-items: center;
+      }
+      main {
+        width: min(100vw, calc(157svh - 78px), 1440px);
+        position: relative;
+      }
+      canvas {
+        width: 100%;
+        display: block;
+        image-rendering: pixelated;
+        touch-action: none;
+        outline: none;
+      }
+      button {
+        font: inherit;
+        color: #ffefbe;
+        border: 1px solid #91a593;
+        background: #193c42;
+        padding: 0.5em;
+        cursor: pointer;
+      }
+      button:hover,
+      button:focus-visible {
+        background: #923936;
+      }
+      #keys {
+        display: none;
+      }
+      dialog {
+        max-height: 90svh;
+        max-width: min(94vw, 510px);
+        background: #102e36;
+        color: #fff0bc;
+        border: 3px solid #d78c46;
+        line-height: 1.4;
+      }
+      dialog::backdrop {
+        background: #071a21cc;
+      }
+      textarea {
+        width: 100%;
+        height: 5em;
+        background: #091e29;
+        color: white;
+      }
+      h2 {
+        margin: 0;
+        font-size: 1.2em;
+      }
+      #info {
+        color: #ffc554;
+      }
+      #hint {
+        margin-top: 8px;
+        font: 14px monospace;
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      #hint button {
+        border: 0;
+        font-weight: bold;
+      }
+      #hint span {
+        padding: 4px;
+      }
+      #touch {
+        display: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (pointer: coarse), (max-width: 720px) {
+        main {
+          width: min(100vw, 145svh);
+        }
+        #hint {
+          font-size: 12px;
+        }
+        #touch {
+          display: flex;
+          justify-content: space-around;
+          align-items: center;
+          gap: 15px;
+          padding: 8px;
+          touch-action: none;
+          user-select: none;
+        }
+        #pad {
+          width: 110px;
+          height: 110px;
+          border-radius: 50%;
+          background: #24444a;
+          border: 3px solid #a3bea7;
+          position: relative;
+        }
+        #nub {
+          position: absolute;
+          top: 30px;
+          left: 30px;
+          border-radius: 50%;
+          width: 44px;
+          height: 44px;
+          background: #ffcf7b;
+        }
+        #dash {
+          border-radius: 50%;
+          width: 80px;
+          height: 80px;
+          background: #973724;
+        }
+      }
+      @media (pointer: coarse) and (orientation: landscape) {
+        main {
+          width: 100vw;
+        }
+        canvas {
+          width: min(100vw, 143svh);
+          margin: auto;
+        }
+        #touch {
+          position: absolute;
+          bottom: 10%;
+          left: 0;
+          right: 0;
+          justify-content: space-between;
+          pointer-events: none;
+          opacity: 0.65;
+        }
+        #touch > * {
+          pointer-events: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <canvas
+        width="480"
+        height="304"
+        tabindex="0"
+        aria-label="Koi Rush. Enter for solo, 2 for two players, L for a latency experiment."
+      ></canvas>
+      <div id="touch" hidden>
+        <div id="pad"><div id="nub"></div></div>
+        <button id="dash">Dash</button>
+      </div>
+      <div id="hint">
+        <button id="home">Menu</button><button id="net">Network test</button
+        ><button id="sound">Sound on</button
+        ><button id="help">How to play</button
+        ><button id="full">Full screen</button>
+      </div>
+      <dialog id="guide">
+        <h2>Bring three pearls home</h2>
+        <p>
+          Red returns left, gold returns right. Touch the pearl to take it. Dash
+          into the other fish to steal it after its brief shield wears off. A
+          dash takes 1.5 seconds to recharge.
+        </p>
+        <p>
+          Swim with WASD or the arrows. Press Space to dash. On one keyboard,
+          red uses WASD and Space, gold uses arrows and Enter.
+        </p>
+        <p>
+          In the network test, watch the pale fish. It shows the last position
+          confirmed by the simulation. Turn prediction off and try changing
+          direction. SITE measures an HTTP trip to this site. PEER measures a
+          friend’s round trip and TAB a same-browser connection. SIM adds
+          artificial delay and loss. ACK and the graph show how old the last
+          confirmed input is. FIX shows the last correction in pixels. Tap the
+          bottom controls to adjust delay, prediction and the ghost.
+        </p>
+        <button onclick="this.closest('dialog').close()">Back to pond</button>
+      </dialog>
+      <dialog id="pair">
+        <h2>Race a friend</h2>
+        <p>
+          Both players open this game. One creates an invite, the other pastes
+          it and sends back a reply. The host pastes the reply to start.
+        </p>
+        <p>
+          Use a private chat with someone you trust. Connection codes can reveal
+          IP addresses. Direct WebRTC uses a Google STUN server. Some networks
+          block this connection. Two windows of the same browser pair locally
+          after the invite.
+        </p>
+        <button id="host">Create invite</button>
+        <button id="copy" disabled>Copy my code</button>
+        <textarea
+          readonly
+          id="out"
+          aria-label="Your code"
+          placeholder="Your code"
+        ></textarea>
+        <textarea
+          id="incoming"
+          aria-label="Other player's code"
+          placeholder="Paste their code here"
+        ></textarea>
+        <button id="accept">Use their code</button>
+        <button id="cancel">Cancel</button>
+        <div id="info" role="status"></div>
+      </dialog>
+    </main>
+    <script src="physics.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>
