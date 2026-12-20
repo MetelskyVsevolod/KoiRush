@@ -55,7 +55,7 @@ The server accepts one direction per tick and expires it after nine missed ticks
 
 ## Build and test
 
-- **Unity 6.3** — Open the repository in Unity Hub with 6000.3.6f1. Use the built-in pipeline and Input Manager or Both. Press Play in an empty scene and focus the Game view. For a build, select a desktop target and **KoiRush → Build desktop player**.
+- **Unity 6.7 LTS** — Open the repository in Unity Hub with 6000.7.1f1. Use the built-in pipeline and Input Manager or Both. Press Play in an empty scene and focus the Game view. For a build, select a desktop target and **KoiRush → Build desktop player**.
 - **Windows** — Run `build.cmd` in a Visual Studio Developer Command Prompt with Roslyn and .NET Framework 4.8.
 - **Browser** — GitHub Pages serves the `docs` directory on `main`. Run `python -m http.server 8000 --directory docs` and open [localhost](http://localhost:8000). No bundler is required.
 

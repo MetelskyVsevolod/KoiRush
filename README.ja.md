@@ -55,7 +55,7 @@ Unity版とWindows版は、C#のシミュレーションとUDPサーバーを共
 
 ## ビルドとテスト
 
-- **Unity 6.3** — Unity Hubから6000.3.6f1で開きます。ビルトインレンダーパイプラインを使い、入力設定はInput ManagerまたはBothにします。空のシーンで再生し、Gameビューをクリックします。ビルドする場合はデスクトップ向けのターゲットを選び、**KoiRush → Build desktop player** を実行します。
+- **Unity 6.7 LTS** — Unity Hubから6000.7.1f1で開きます。ビルトインレンダーパイプラインを使い、入力設定はInput ManagerまたはBothにします。空のシーンで再生し、Gameビューをクリックします。ビルドする場合はデスクトップ向けのターゲットを選び、**KoiRush → Build desktop player** を実行します。
 - **Windows** — Roslynと.NET Framework 4.8を用意し、Visual Studioの開発者コマンドプロンプトで `build.cmd` を実行します。
 - **ブラウザ** — GitHub Pagesはmainブランチのdocsフォルダーを配信します。ローカルでは `python -m http.server 8000 --directory docs` を実行して [localhost](http://localhost:8000/?lang=ja) を開きます。バンドル作業は不要です。
 
