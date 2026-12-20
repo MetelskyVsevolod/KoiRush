@@ -25,6 +25,7 @@ namespace KoiRush
 
         void Awake()
         {
+            game.Japanese = Application.systemLanguage == SystemLanguage.Japanese;
             Application.runInBackground = true;
             if (!FindAnyObjectByType<AudioListener>())
                 gameObject.AddComponent<AudioListener>();
@@ -67,6 +68,8 @@ namespace KoiRush
             }
             else
             {
+                if (Input.GetKeyDown(KeyCode.B))
+                    game.Press('b');
                 if (Input.GetKeyDown(KeyCode.Tab))
                     game.Press((char)9);
                 if (Input.GetKeyDown(KeyCode.H))

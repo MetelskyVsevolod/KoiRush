@@ -20,9 +20,18 @@ namespace KoiRush
         };
         void Text(int x, int y, string text, int c, int size = 1)
         {
-            x -= text.Length * 3 * size;
+            int width = 0;
+            foreach (char ch in text)
+                width += ch > 127 ? 13 : 6 * size;
+            x -= width / 2;
             foreach (char ch in text)
             {
+                if (ch > 127)
+                {
+                    DrawKana(x, y - 3, ch, c);
+                    x += 13;
+                    continue;
+                }
                 int k = Chars.IndexOf(char.ToUpperInvariant(ch)) * 5;
                 if (k >= 0)
                     for (int u = 0; u < 5; u++)
@@ -159,6 +168,7 @@ namespace KoiRush
         }
         public void Draw(Session game)
         {
+            bool ja = game.Japanese;
             float t = game.Clock;
             var p = game.Player;
             Backdrop(t, p == null || !p.Online);
@@ -170,7 +180,7 @@ namespace KoiRush
             Rect(0, 268, 480, 1, Sun);
             if (p == null || !p.Online)
             {
-                Text(240, 10, "A TWO PLAYER POND RACE", Cream);
+                Text(240, 10, (ja ? "二匹の鯉の真珠争奪戦" : "A TWO PLAYER POND RACE"), Cream);
                 for (int i = 0; i < 2; i++)
                 {
                     double angle = t * .48 + i * Math.PI;
@@ -178,32 +188,42 @@ namespace KoiRush
                     Fish(x, y, new Vec((float)-Math.Sin(angle) * 2, (float)Math.Cos(angle)).Unit, i, t, 2);
                 }
                 Title();
+                Text(428, 10, ja ? "B ENGLISH" : "B 日本語", Sun);
                 if (p != null)
                 {
                     Ribbon(240, 175, 210, Ink);
-                    Text(240, 180, "CONNECTING...  ESC TO CANCEL", Cream);
+                    Text(240, 180, (ja ? "接続中...  ESC で中止" : "CONNECTING...  ESC TO CANCEL"), Cream);
                 }
                 else if (game.Editing)
                 {
                     Ribbon(240, 165, 224, Ink);
-                    Text(240, 170, "HOST IP  " + game.Address, Sun);
+                    Text(240, 170, (ja ? "ホスト IP  " : "HOST IP  ") + game.Address, Sun);
                     Ribbon(240, 190, 208, Ink);
-                    Text(240, 195, "BACKSPACE EDIT  ENTER JOIN", Cream);
+                    Text(240, 195, (ja ? "BACKSPACE 修正  ENTER 参加" : "BACKSPACE EDIT  ENTER JOIN"), Cream);
                 }
                 else
                 {
-                    Ribbon(240, 158, 130, 0x982b26);
-                    Text(240, 163, "ENTER   SOLO RACE", Cream);
-                    Ribbon(240, 183, 150, Ink);
-                    Text(240, 188, "H HOST LAN   J JOIN LAN", Cream);
+                    Ribbon(240, 158, 144, 0x982b26);
+                    Text(240, 163, (ja ? "ENTER ひとりで遊ぶ" : "ENTER   SOLO RACE"), Cream);
+                    Ribbon(240, 183, 172, Ink);
+                    Text(240, 188, (ja ? "H 部屋作成  J 参加" : "H HOST LAN   J JOIN LAN"), Cream);
                 }
                 if (game.Error != "")
                 {
                     Ribbon(240, 211, 330, Ink);
-                    Text(240, 216, game.Error, Sun);
+                    Text(240, 216,
+                         ja ? (game.Error.StartsWith("Enter") ? "IPアドレスを入力してください"
+                                                              : "接続失敗。IPとポートを確認してください")
+                            : game.Error,
+                         Sun);
                 }
-                Text(240, 276, "BRING THE PEARL TO YOUR GATE THREE TIMES", Cream);
-                Text(240, 290, "WASD TO SWIM    SPACE TO DASH AND STEAL", Sun);
+                Text(240, 276,
+                     (ja ? "真珠を自分の門に３回運ぶと勝ち" : "BRING THE PEARL TO YOUR GATE THREE TIMES"),
+                     Cream);
+                Text(240, 290,
+                     (ja ? "WASD で泳ぐ   SPACE でダッシュして奪う"
+                         : "WASD TO SWIM    SPACE TO DASH AND STEAL"),
+                     Sun);
                 return;
             }
             Arena a = p.World;
@@ -212,10 +232,10 @@ namespace KoiRush
                 bool local = i == p.Slot;
                 int u = i == 0 ? 45 : 360;
                 Text(u, 10,
-                     (i == 0 ? "RED" : "GOLD") + (local    ? " YOU"
-                                                  : p.Bot  ? " CPU"
-                                                  : i == 0 ? " P1"
-                                                           : " P2"),
+                     (i == 0 ? (ja ? "赤" : "RED") : (ja ? "金" : "GOLD")) + (local ? (ja ? " 自分" : " YOU")
+                                                                              : p.Bot  ? " CPU"
+                                                                              : i == 0 ? " P1"
+                                                                                       : " P2"),
                      Accent(i));
                 for (int n = 0; n < 3; n++)
                 {
@@ -269,32 +289,44 @@ namespace KoiRush
             if (a.Owner < 0)
                 Pearl((int)(a.Core.X * .4), (int)(a.Core.Y * .4), t);
             Text(240, 10,
-                 a.Pause > 0         ? "NEXT ROUND"
-                 : a.Owner < 0       ? "GRAB THE PEARL"
-                 : a.Owner == p.Slot ? p.Slot == 0 ? "RETURN LEFT" : "RETURN RIGHT"
-                                     : "DASH TO STEAL",
+                 a.Pause > 0   ? (ja ? "次の勝負" : "NEXT ROUND")
+                 : a.Owner < 0 ? (ja ? "真珠を取ろう" : "GRAB THE PEARL")
+                 : a.Owner == p.Slot
+                     ? p.Slot == 0 ? (ja ? "左の門へ" : "RETURN LEFT") : (ja ? "右の門へ" : "RETURN RIGHT")
+                     : (ja ? "ダッシュで奪おう" : "DASH TO STEAL"),
                  Cream);
             if (a.Pause > 0)
             {
                 Ribbon(240, 142, 130, Ink);
-                Text(240, 147, (a.Owner == 0 ? "RED" : "GOLD") + (a.Won ? " WINS!" : " SCORES!"),
+                Text(240, 147,
+                     (a.Owner == 0 ? (ja ? "赤" : "RED") : (ja ? "金" : "GOLD")) +
+                         (a.Won ? (ja ? "の勝ち！" : " WINS!") : (ja ? "が得点！" : " SCORES!")),
                      Accent(a.Owner));
             }
             if (game.Stats)
             {
                 Text(240, 276,
-                     "L " + p.Network + "    P PREDICT " + (p.Prediction ? "ON" : "OFF") + "    G GHOST " +
-                         (p.Ghost ? "ON" : "OFF") + "   TAB HIDE",
+                     ja ? "L " + (p.Profile == 2 ? "233 MS / 8% 損失" : p.Network) + "   P 予測 " +
+                              (p.Prediction ? "ON" : "OFF") + "   G 残像 " + (p.Ghost ? "ON" : "OFF") +
+                              "   TAB 閉じる"
+                        : "L " + p.Network + "    P PREDICT " + (p.Prediction ? "ON" : "OFF") +
+                              "    G GHOST " + (p.Ghost ? "ON" : "OFF") + "   TAB HIDE",
                      Cream);
                 Text(240, 290,
-                     "PING " + p.Ping + " MS   ACK " + p.Latency + " MS    REPLAY " +
-                         (p.Prediction ? p.Pending : 0) + "    FIX " + p.Correction.ToString("0.0") +
-                         " PX    DROP " + p.Dropped,
+                     ja ? "PING " + p.Ping + " MS   ACK " + p.Latency + " MS   再生 " +
+                              (p.Prediction ? p.Pending : 0) + "   補正 " + p.Correction.ToString("0.0") +
+                              " PX   損失 " + p.Dropped
+                        : "PING " + p.Ping + " MS   ACK " + p.Latency + " MS    REPLAY " +
+                              (p.Prediction ? p.Pending : 0) + "    FIX " + p.Correction.ToString("0.0") +
+                              " PX    DROP " + p.Dropped,
                      Sun);
             }
             else
             {
-                Text(240, 282, "WASD SWIM    SPACE DASH    TAB NETWORK    ESC MENU", Cream);
+                Text(240, 282,
+                     (ja ? "WASD 泳ぐ   SPACE ダッシュ   TAB 通信   ESC メニュー"
+                         : "WASD SWIM    SPACE DASH    TAB NETWORK    ESC MENU"),
+                     Cream);
             }
         }
     }

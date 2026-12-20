@@ -119,6 +119,7 @@ class Runner : Form
         {
             using (var bmp = new Bitmap(1440, 912)) using (var game = new Session())
             {
+                game.Japanese = Array.IndexOf(args, "--ja") >= 0;
                 var surface = new Surface();
                 var track = new float[16 * Chimes.Rate];
                 int cursor = 0;
@@ -162,6 +163,7 @@ class Runner : Form
         {
             using (var bmp = new Bitmap(1440, 912)) using (var game = new Session())
             {
+                game.Japanese = Array.IndexOf(args, "--ja") >= 0;
                 var surface = new Surface();
                 using (var g = Graphics.FromImage(bmp)) surface.Paint(g, game, 1440, 912);
                 bmp.Save("menu.png");

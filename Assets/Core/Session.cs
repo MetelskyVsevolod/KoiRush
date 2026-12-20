@@ -9,6 +9,8 @@ namespace KoiRush
         public Server Host;
         public Client Player;
         public string Address = "127.0.0.1", Error = "";
+        public bool Japanese =
+            System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ja";
         public bool Editing, Stats;
         public Action<Cue> Play;
         public float Clock;
@@ -45,6 +47,11 @@ namespace KoiRush
         }
         public void Press(char ch)
         {
+            if (ch == 'b' || ch == 'B')
+            {
+                Japanese = !Japanese;
+                return;
+            }
             if (ch == 27)
             {
                 Editing = false;

@@ -23,6 +23,21 @@ function box(x, y, w, h, c) {
   ctx.fillRect(x | 0, y | 0, w | 0, h | 0);
 }
 function text(x, y, str, c = cream) {
+  if (/[^\x00-\x7f]/.test(str)) {
+    ctx.save();
+    ctx.font = 'bold 12px "Noto Sans CJK JP", "Yu Gothic", sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = c;
+    ctx.fillText(
+      str,
+      x,
+      y + 4,
+      y === 290 && x === 201 ? 396 : 2 * Math.min(x, 480 - x),
+    );
+    ctx.restore();
+    return;
+  }
   if (!fonts[c]) {
     const b = (fonts[c] = document.createElement("canvas"));
     b.width = images.font.width;
@@ -149,12 +164,19 @@ let mode = "",
   hover = -1,
   probe = 0;
 const profiles = [
-    [0, 0],
-    [4, 0],
-    [7, 0.08],
-    [12, 0.12],
-  ],
-  options = ["Solo race", "Two players", "Network test", "Play online"];
+  [0, 0],
+  [4, 0],
+  [7, 0.08],
+  [12, 0.12],
+];
+function options() {
+  return [
+    tr("Solo race", "ひとりで遊ぶ"),
+    tr("Two players", "ふたりで遊ぶ"),
+    tr("Network test", "通信テスト"),
+    tr("Play online", "オンライン対戦"),
+  ];
+}
 function audio() {
   if (!activeAudio && window.AudioContext) activeAudio = new AudioContext();
   if (activeAudio) activeAudio.resume();
@@ -421,7 +443,7 @@ function draw() {
   box(0, 268, 480, 36, dark);
   box(0, 268, 480, 1, gold);
   if (!mode) {
-    text(240, 10, "FIRST TO THREE PEARLS", cream);
+    text(240, 10, tr("FIRST TO THREE PEARLS", "真珠を３回運んだら勝ち"), cream);
     for (let i = 0; i < 2; i++) {
       let a = time * 0.59 + i * Math.PI;
       fish(
@@ -433,7 +455,7 @@ function draw() {
       );
     }
     ctx.drawImage(images.logo, 105, 69);
-    options.forEach((name, i) =>
+    options().forEach((name, i) =>
       sign(
         240,
         141 + i * 22,
@@ -442,8 +464,20 @@ function draw() {
         hover === i || (i === 0 && hover < 0) ? "#a52e26" : ink,
       ),
     );
-    text(240, 277, "SWIM THE PEARL BACK TO YOUR GATE");
-    text(240, 290, "DASH INTO THE CARRIER TO STEAL IT", gold);
+    text(
+      240,
+      277,
+      tr("SWIM THE PEARL BACK TO YOUR GATE", "真珠を自分の門まで運ぼう"),
+    );
+    text(
+      240,
+      290,
+      tr(
+        "DASH INTO THE CARRIER TO STEAL IT",
+        "ダッシュで体当たりして真珠を奪おう",
+      ),
+      gold,
+    );
     return;
   }
   for (let i = 0; i < 2; i++) {
@@ -451,16 +485,16 @@ function draw() {
     text(
       x,
       10,
-      (i ? "GOLD" : "RED") +
+      (i ? tr("GOLD", "金") : tr("RED", "赤")) +
         " " +
         (mode === "two"
           ? i
             ? "P2"
             : "P1"
           : i === slot
-            ? "YOU"
+            ? tr("YOU", "自分")
             : link
-              ? "PAL"
+              ? tr("PAL", "相手")
               : "CPU"),
       i ? gold : red,
     );
@@ -474,18 +508,18 @@ function draw() {
     240,
     10,
     shown.pause
-      ? "NEXT ROUND"
+      ? tr("NEXT ROUND", "次の勝負")
       : shown.owner < 0
-        ? "GRAB THE PEARL"
+        ? tr("GRAB THE PEARL", "真珠を取ろう")
         : mode === "two"
           ? shown.owner
-            ? "GOLD HAS IT"
-            : "RED HAS IT"
+            ? tr("GOLD HAS IT", "金が持っている")
+            : tr("RED HAS IT", "赤が持っている")
           : shown.owner !== slot
-            ? "DASH TO STEAL"
+            ? tr("DASH TO STEAL", "ダッシュで奪おう")
             : slot
-              ? "RETURN RIGHT"
-              : "RETURN LEFT",
+              ? tr("RETURN RIGHT", "右の門へ")
+              : tr("RETURN LEFT", "左の門へ"),
   );
   const bodies = [local, opponent()];
   for (let i = 0; i < 2; i++)
@@ -529,36 +563,47 @@ function draw() {
       240,
       140,
       140,
-      (shown.owner ? "GOLD" : "RED") +
-        (Math.max(...shown.score) >= 3 ? " WINS!" : " SCORES!"),
+      (shown.owner ? tr("GOLD", "金") : tr("RED", "赤")) +
+        (Math.max(...shown.score) >= 3
+          ? tr(" WINS!", "の勝ち！")
+          : tr(" SCORES!", "が得点！")),
     );
   if (stats) {
     let [delay, drop] = profiles[profile];
     text(
       78,
       275,
-      "L  SIM " +
+      tr("L  SIM ", "L 模擬通信 ") +
         Math.round((delay * 2000) / 60) +
         "MS " +
         Math.round(drop * 100) +
         "%",
       gold,
     );
-    text(239, 275, "P  PREDICT " + (predict ? "ON" : "OFF"), cream);
-    text(389, 275, "G  GHOST " + (ghost ? "ON" : "OFF"), cream);
+    text(
+      239,
+      275,
+      tr("P  PREDICT ", "P 予測 ") + (predict ? "ON" : "OFF"),
+      cream,
+    );
+    text(389, 275, tr("G  GHOST ", "G 残像 ") + (ghost ? "ON" : "OFF"), cream);
     text(
       201,
       290,
       (link
-        ? (channel && peer === null ? "TAB " : "PEER ") + (rtt ?? "--") + "MS"
-        : "SITE " + (sitePing ?? "--") + "MS") +
+        ? (channel && peer === null
+            ? tr("TAB ", "タブ ")
+            : tr("PEER ", "相手 ")) +
+          (rtt ?? "--") +
+          "MS"
+        : tr("SITE ", "サイト ") + (sitePing ?? "--") + "MS") +
         "  ACK " +
         ackAge +
-        "MS  REPLAY " +
+        tr("MS  REPLAY ", "MS  再生 ") +
         (predict ? pending : 0) +
-        "  FIX " +
+        tr("  FIX ", "  補正 ") +
         correction +
-        "PX  DROP " +
+        tr("PX  DROP ", "PX  損失 ") +
         loss,
       gold,
     );
@@ -571,10 +616,21 @@ function draw() {
       240,
       282,
       mode === "two"
-        ? "RED  WASD + SPACE     GOLD  ARROWS + ENTER"
+        ? tr(
+            "RED  WASD + SPACE     GOLD  ARROWS + ENTER",
+            "赤 WASD + SPACE    金 矢印 + ENTER",
+          )
         : link
-          ? "PING " + (rtt ?? "--") + " MS     SPACE DASH     L NETWORK"
-          : "WASD SWIM    SPACE DASH    L NETWORK    ESC MENU",
+          ? "PING " +
+            (rtt ?? "--") +
+            tr(
+              " MS     SPACE DASH     L NETWORK",
+              " MS    SPACE ダッシュ   L 通信",
+            )
+          : tr(
+              "WASD SWIM    SPACE DASH    L NETWORK    ESC MENU",
+              "WASD 泳ぐ   SPACE ダッシュ   L 通信   ESC メニュー",
+            ),
     );
   }
 }
@@ -623,8 +679,10 @@ function bind(channel, isHost) {
     if (link === channel) {
       closePair();
       $("pair").showModal();
-      $("info").textContent =
-        "Your friend disconnected. Exchange new codes to play again.";
+      $("info").textContent = tr(
+        "Your friend disconnected. Exchange new codes to play again.",
+        "対戦相手が切断しました。新しいコードを交換して再接続してください。",
+      );
     }
   };
 }
@@ -685,12 +743,14 @@ function localRoute(id, host) {
 function failPair() {
   closePair();
   if (!$("pair").open) $("pair").showModal();
-  $("info").textContent =
-    "No direct route. Try a different network or choose Two players for one keyboard.";
+  $("info").textContent = tr(
+    "No direct route. Try a different network or choose Two players for one keyboard.",
+    "直接接続できません。別の回線か「ふたりで遊ぶ」をお試しください。",
+  );
 }
 async function pair(host) {
   audio();
-  $("info").textContent = "Preparing connection...";
+  $("info").textContent = tr("Preparing connection...", "接続準備中…");
   $("accept").disabled = true;
   try {
     const incoming = host ? null : JSON.parse(atob($("incoming").value.trim()));
@@ -699,7 +759,7 @@ async function pair(host) {
       const current = peer;
       await current.setRemoteDescription(incoming);
       if (current === peer && !mode) {
-        $("info").textContent = "Connecting...";
+        $("info").textContent = tr("Connecting...", "接続中…");
         timer = setTimeout(failPair, 16000);
       }
       return;
@@ -717,8 +777,10 @@ async function pair(host) {
       if (pc === peer && pc.connectionState === "failed") {
         closePair();
         if (!$("pair").open) $("pair").showModal();
-        $("info").textContent =
-          "Direct connection failed. Try another network or local play.";
+        $("info").textContent = tr(
+          "Direct connection failed. Try another network or local play.",
+          "接続に失敗しました。別の回線かローカル対戦をお試しください。",
+        );
       }
     };
     if (host) localRoute(id, true);
@@ -752,13 +814,21 @@ async function pair(host) {
     }
     $("incoming").value = "";
     $("info").textContent = host
-      ? "Send your invite. Paste the reply below."
-      : "Send your reply to the host. Keep this window open.";
+      ? tr(
+          "Send your invite. Paste the reply below.",
+          "招待コードを送り、届いた返信コードを下に貼り付けてください。",
+        )
+      : tr(
+          "Send your reply to the host. Keep this window open.",
+          "招待した人に返信コードを送り、この画面を開いたままお待ちください。",
+        );
   } catch {
     if (peer?.signalingState !== "have-local-offer") closePair();
     if (!$("pair").open) $("pair").showModal();
-    $("info").textContent =
-      "Check the code or try a browser with WebRTC support.";
+    $("info").textContent = tr(
+      "Check the code or try a browser with WebRTC support.",
+      "コードを確認するか、WebRTC対応のブラウザをお試しください。",
+    );
   } finally {
     $("accept").disabled = false;
   }
@@ -770,10 +840,16 @@ $("pair").oncancel = closePair;
 $("copy").onclick = async () => {
   try {
     await navigator.clipboard.writeText($("out").value);
-    $("info").textContent = "Copied. Send this code privately.";
+    $("info").textContent = tr(
+      "Copied. Send this code privately.",
+      "コピーしました。個別のチャットで送ってください。",
+    );
   } catch {
     $("out").select();
-    $("info").textContent = "Copy the selected code.";
+    $("info").textContent = tr(
+      "Copy the selected code.",
+      "選択されたコードをコピーしてください。",
+    );
   }
 };
 function choose(i) {
@@ -868,7 +944,7 @@ $("home").onclick = () => {
 $("sound").onclick = () => {
   audio();
   sound = !sound;
-  $("sound").textContent = sound ? "Sound on" : "Sound off";
+  soundLabel();
   canvas.focus();
 };
 $("net").onclick = () => {
@@ -890,7 +966,7 @@ $("full").onclick = async () => {
     if (document.fullscreenElement) await document.exitFullscreen();
     else await document.documentElement.requestFullscreen();
   } catch {
-    $("full").textContent = "Use browser zoom";
+    $("full").textContent = tr("Use browser zoom", "ブラウザで拡大");
   }
   canvas.focus();
 };
@@ -932,4 +1008,5 @@ function frame(now) {
   draw();
   requestAnimationFrame(frame);
 }
+setupLanguage();
 ready.then(() => requestAnimationFrame(frame));

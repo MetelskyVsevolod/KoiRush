@@ -3,13 +3,22 @@ const fs = require("fs"),
   vm = require("vm"),
   assert = require("assert");
 const read = (n) => fs.readFileSync(n, "utf8");
-const js = read("physics.js") + "\n" + read("game.js");
+const js =
+  read("physics.js") + "\n" + read("language.js") + "\n" + read("game.js");
 function instance() {
   const ctx = new Proxy({}, { get: () => () => {} });
-  const el = { getContext: () => ctx, focus() {}, style: {}, open: false };
+  const el = {
+    getContext: () => ctx,
+    focus() {},
+    setAttribute() {},
+    style: {},
+    open: false,
+  };
   const x = vm.createContext({
     window: { addEventListener() {} },
     document: {
+      documentElement: {},
+      querySelectorAll: () => [],
       querySelector: () => el,
       getElementById: () => el,
       createElement: () => el,
@@ -26,6 +35,8 @@ function instance() {
 }
 const a = instance(),
   b = instance();
+a("japanese=true;applyLanguage();draw()");
+assert.equal(a("options()[2]"), "通信テスト");
 a('draw();start("lab");keys.add("KeyD");tick();draw()');
 assert(a("local.x>world.fish[0].x"));
 a("for(let i=0;i<300;i++){if(i===55)keys.clear();tick();if(i%3===0)draw()}");

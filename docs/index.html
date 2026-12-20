@@ -175,20 +175,27 @@
         <button id="home">Menu</button><button id="net">Network test</button
         ><button id="sound">Sound on</button
         ><button id="help">How to play</button
-        ><button id="full">Full screen</button>
+        ><button id="full">Full screen</button
+        ><button id="language" lang="ja">日本語</button>
       </div>
       <dialog id="guide">
-        <h2>Bring three pearls home</h2>
-        <p>
+        <h2 data-ja="真珠を３回持ち帰ろう">Bring three pearls home</h2>
+        <p
+          data-ja="赤い鯉は左の門へ、金色の鯉は右の門へ。真珠に触れると拾えます。相手が拾った直後は無敵なので、少し待ってからダッシュで体当たりして奪いましょう。ダッシュは1.5秒で再び使えます。"
+        >
           Red returns left, gold returns right. Touch the pearl to take it. Dash
           into the other fish to steal it after its brief shield wears off. A
           dash takes 1.5 seconds to recharge.
         </p>
-        <p>
+        <p
+          data-ja="WASDキーか矢印キーで泳ぎ、スペースキーでダッシュします。１台で対戦する場合、赤はWASDとスペース、金は矢印キーとEnterを使います。"
+        >
           Swim with WASD or the arrows. Press Space to dash. On one keyboard,
           red uses WASD and Space, gold uses arrows and Enter.
         </p>
-        <p>
+        <p
+          data-ja="通信テストでは、最後に確定した位置に白い残像が出ます。予測を切って方向転換してみましょう。サイトはHTTPの往復時間、相手は対戦相手との往復時間、タブは同じブラウザ内の往復時間です。模擬通信では遅延とパケット損失を加えます。ACKとグラフは確認済みの入力からの経過時間、再生は再適用した入力数、補正は位置の修正量、損失は破棄したパケット数です。画面下部をタップすると遅延、予測、残像を切り替えられます。"
+        >
           In the network test, watch the pale fish. It shows the last position
           confirmed by the simulation. Turn prediction off and try changing
           direction. SITE measures an HTTP trip to this site. PEER measures a
@@ -197,15 +204,21 @@
           confirmed input is. FIX shows the last correction in pixels. Tap the
           bottom controls to adjust delay, prediction and the ghost.
         </p>
-        <button onclick="this.closest('dialog').close()">Back to pond</button>
+        <button onclick="this.closest('dialog').close()" data-ja="池に戻る">
+          Back to pond
+        </button>
       </dialog>
       <dialog id="pair">
-        <h2>Race a friend</h2>
-        <p>
+        <h2 data-ja="友達と対戦">Race a friend</h2>
+        <p
+          data-ja="２人ともゲームを開きます。片方が招待コードを作り、もう片方が貼り付けて返信コードを送り返します。招待した側が返信コードを貼り付けると対戦開始です。"
+        >
           Both players open this game. One creates an invite, the other pastes
           it and sends back a reply. The host pastes the reply to start.
         </p>
-        <p>
+        <p
+          data-ja="コードからIPアドレスが分かる場合があります。信頼できる相手とだけ、個別のチャットでやり取りしてください。WebRTCの直接接続にはGoogleのSTUNサーバーを使用します。ネットワークによっては接続できません。同じブラウザの２つのウィンドウでは、招待後にブラウザ内で接続します。"
+        >
           Use a private chat with someone you trust. Connection codes can reveal
           IP addresses. Direct WebRTC uses a Google STUN server. Some networks
           block this connection. Two windows of the same browser pair locally
@@ -230,6 +243,7 @@
       </dialog>
     </main>
     <script src="physics.js"></script>
+    <script src="language.js"></script>
     <script src="game.js"></script>
   </body>
 </html>
