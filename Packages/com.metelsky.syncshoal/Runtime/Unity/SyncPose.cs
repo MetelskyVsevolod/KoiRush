@@ -1,0 +1,44 @@
+using UnityEngine;
+
+namespace SyncShoal
+{
+    // Keep this component on an active parent and assign its visual child.
+    // The game routes authenticated snapshots for one network ID to this component.
+    [DisallowMultipleComponent]
+    public sealed class SyncPose : MonoBehaviour, ISyncTarget<Pose>
+    {
+        [SerializeField]
+        Transform visual;
+        Replica<Pose> replica;
+
+        void Awake()
+        {
+            if (visual == null || visual == transform || !visual.IsChildOf(transform))
+            {
+                Debug.LogError("SyncPose requires a child visual.", this);
+                enabled = false;
+                return;
+            }
+            replica = new Replica<Pose>(this);
+            visual.gameObject.SetActive(false);
+        }
+
+        public Pose Capture() => new Pose(visual.position, visual.rotation);
+        public bool Receive(int generation, int tick,
+                            Pose pose) => isActiveAndEnabled && replica != null
+                                          && replica.Receive(generation, tick, pose);
+        public bool Despawn(int generation, int tick) => replica != null && replica.Despawn(generation, tick);
+        public void OnSpawn() {}
+        public void Apply(Pose state)
+        {
+            visual.SetPositionAndRotation(state.position, state.rotation);
+            visual.gameObject.SetActive(true);
+        }
+        public void OnDespawn() => visual.gameObject.SetActive(false);
+        void OnDisable()
+        {
+            if (replica != null && visual != null)
+                visual.gameObject.SetActive(false);
+        }
+    }
+}

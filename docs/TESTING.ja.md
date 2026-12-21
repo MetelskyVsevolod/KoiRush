@@ -7,7 +7,7 @@
 LinuxまたはmacOSでMono、WinForms、libgdiplusとデスクトップ環境を用意し、リポジトリのルートで実行します。
 
 ```sh
-mcs -optimize+ -r:System.Drawing -r:System.Windows.Forms -out:KoiRush.exe Assets/Core/*.cs Desktop/Runner.cs
+mcs -optimize+ -r:System.Drawing -r:System.Windows.Forms -out:KoiRush.exe Assets/Core/*.cs Packages/com.metelsky.syncshoal/Runtime/Core/*.cs Desktop/Runner.cs
 mono KoiRush.exe
 ```
 
@@ -23,14 +23,14 @@ LANホストを終了してからC#のテストを実行してください。Nod
 
 ```sh
 node Tests/browser.cjs
-mcs -out:Checks.exe Assets/Core/*.cs Tests/Checks.cs
+mcs -out:Checks.exe Assets/Core/*.cs Packages/com.metelsky.syncshoal/Runtime/Core/*.cs Tests/Checks.cs
 mono Checks.exe
 ```
 
 C#のテストは実際のIPv4 UDPソケットを使用し、実時間を待たずに決まった順序で処理を進めます。Monoでは `Tests/run.sh` も使えます。Visual Studioの開発者コマンドプロンプトでは以下を実行します。
 
 ```bat
-csc /codepage:65001 /out:Checks.exe Assets\Core\*.cs Tests\Checks.cs
+csc /codepage:65001 /out:Checks.exe Assets\Core\*.cs Packages\com.metelsky.syncshoal\Runtime\Core\*.cs Tests\Checks.cs
 Checks.exe
 ```
 

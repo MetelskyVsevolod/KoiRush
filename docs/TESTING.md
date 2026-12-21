@@ -7,7 +7,7 @@
 On Linux or macOS with Mono, WinForms, libgdiplus and a graphical session, run these commands from the repository root.
 
 ```sh
-mcs -optimize+ -r:System.Drawing -r:System.Windows.Forms -out:KoiRush.exe Assets/Core/*.cs Desktop/Runner.cs
+mcs -optimize+ -r:System.Drawing -r:System.Windows.Forms -out:KoiRush.exe Assets/Core/*.cs Packages/com.metelsky.syncshoal/Runtime/Core/*.cs Desktop/Runner.cs
 mono KoiRush.exe
 ```
 
@@ -23,14 +23,14 @@ Close any LAN host before running the C# tests. Node 22+ checks browser predicti
 
 ```sh
 node Tests/browser.cjs
-mcs -out:Checks.exe Assets/Core/*.cs Tests/Checks.cs
+mcs -out:Checks.exe Assets/Core/*.cs Packages/com.metelsky.syncshoal/Runtime/Core/*.cs Tests/Checks.cs
 mono Checks.exe
 ```
 
 The command-line checks in Tests/Checks.cs create real IPv4 UDP sockets and step the simulation in a fixed order without waiting for wall time. Run Tests/run.sh with Mono or compile the checks in a Visual Studio developer prompt.
 
 ```
-csc /codepage:65001 /out:Checks.exe Assets\Core\*.cs Tests\Checks.cs
+csc /codepage:65001 /out:Checks.exe Assets\Core\*.cs Packages\com.metelsky.syncshoal\Runtime\Core\*.cs Tests\Checks.cs
 Checks.exe
 ```
 

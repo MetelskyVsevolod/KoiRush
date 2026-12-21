@@ -53,6 +53,8 @@ In the browser, **SITE** times a small HTTP request, **PEER** times a direct con
 
 The server accepts one direction per tick and expires it after nine missed ticks. Repeating the latest dash sequence helps a press survive packet loss without triggering a second dash. There’s no hit rewind, so two players can see a close steal differently under high latency.
 
+The native client and server use [SyncShoal](Packages/com.metelsky.syncshoal) for UDP, simulated impairment, input replay and interpolation. This embedded package is pinned in [syncshoal.revision](Packages/syncshoal.revision). The game owns its wire format and movement rules. The browser demo uses JavaScript and WebRTC.
+
 ## Build and test
 
 - **Unity 6.7 LTS** — Open the repository in Unity Hub with 6000.7.1f1. Use the built-in pipeline and Input Manager or Both. Press Play in an empty scene and focus the Game view. For a build, select a desktop target and **KoiRush → Build desktop player**.

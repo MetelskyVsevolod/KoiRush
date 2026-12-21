@@ -1,27 +1,22 @@
 using System;
 using System.Net;
 using System.Net.Sockets;
-using System.Collections.Generic;
+using SyncShoal;
 
 namespace KoiRush
 {
     public sealed class Client : IDisposable
     {
-        struct Packet
-        {
-            public int Due;
-            public byte[] Bytes;
-        }
-        readonly Queue<Packet> incoming = new Queue<Packet>(), outgoing = new Queue<Packet>();
-        readonly UdpClient udp = new UdpClient(AddressFamily.InterNetwork);
-        readonly Random random = new Random(725);
-        readonly Keys[] history = new Keys[256];
-        readonly List<Arena> frames = new List<Arena>();
-        int seq, dash, lastSeen = -999, renderTick;
+        readonly PacketDelay incoming, outgoing;
+        readonly UdpChannel udp;
+        readonly InputHistory<Keys> history = new InputHistory<Keys>();
+        readonly SnapshotBuffer<Arena> frames = new SnapshotBuffer<Arena>();
+        int seq => history.Sequence;
+        int dash, lastSeen = -999;
         readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
-        readonly long[] sent = new long[256];
         int lastAck;
-        public int Ping, Slot, Latency, Pending, Profile, Dropped;
+        public int Ping, Slot, Latency, Pending, Profile;
+        public int Dropped => incoming.Dropped + outgoing.Dropped;
         public bool Bot, Prediction = true, Ghost;
         public float Correction;
         public Arena World = new Arena();
@@ -30,23 +25,24 @@ namespace KoiRush
         public string Network => Profile == 0 ? "LAN" : Profile == 1 ? "133 ms" : "233 ms / 8% loss";
         public Client(string ip, int port)
         {
-            udp.Connect(IPAddress.Parse(ip), port);
+            udp = new UdpChannel(IPAddress.Parse(ip), port);
+            var random = new Random(725);
+            incoming = new PacketDelay(random);
+            outgoing = new PacketDelay(random);
         }
-        void Enqueue(Queue<Packet> queue, byte[] bytes)
+        void Enqueue(PacketDelay queue, byte[] bytes)
         {
-            if (Profile == 2 && random.NextDouble() < .08)
-            {
-                Dropped++;
-                return;
-            }
-            queue.Enqueue(new Packet { Bytes = bytes, Due = seq + (Profile == 2   ? 7
-                                                                   : Profile == 1 ? 4
-                                                                                  : 0) });
+            queue.Enqueue(bytes, seq, Profile == 2 ? 7 : Profile == 1 ? 4 : 0, Profile == 2 ? .08 : 0);
+        }
+        static Swimmer Predict(Swimmer state, Keys input)
+        {
+            state.Move(input);
+            return state;
         }
         void Accept(byte[] data)
         {
             var next = Protocol.Decode(data, out int slot, out int ack, out bool bot);
-            if (next == null || ack > seq || ack <= 0 || seq - ack >= history.Length)
+            if (next == null || !history.Contains(ack))
                 return;
             if (Online && next.Tick <= World.Tick)
                 return;
@@ -58,7 +54,7 @@ namespace KoiRush
             lastSeen = seq;
             if (ack != lastAck)
             {
-                Ping = (int)(clock.ElapsedMilliseconds - sent[ack % sent.Length]);
+                Ping = (int)(clock.ElapsedMilliseconds - history.SentAt(ack));
                 lastAck = ack;
             }
             Pending = seq - ack;
@@ -66,36 +62,22 @@ namespace KoiRush
             Swimmer before = Local;
             Local = World.Fish[Slot];
             if (Prediction && World.Pause == 0)
-                for (int i = ack + 1; i <= seq; i++)
-                    Local.Move(history[i % history.Length]);
+                Local = history.Replay(ack, Local, Predict);
             Correction = reset ? 0 : (before.P - Local.P).Length;
             if (reset)
-            {
                 frames.Clear();
-                renderTick = World.Tick - 6;
-            }
-            frames.Add(World);
+            frames.Push(World.Tick, World);
         }
         void Interpolate()
         {
-            if (frames.Count == 0)
+            if (!frames.Advance(out Arena left, out Arena right, out float blend))
                 return;
-            if (renderTick < World.Tick)
-                renderTick++;
-            renderTick = Math.Max(renderTick, World.Tick - 9);
-            while (frames.Count > 1 && frames[1].Tick <= renderTick)
-                frames.RemoveAt(0);
-            Arena left = frames[0], right = frames[Math.Min(1, frames.Count - 1)];
             Remote = left.Fish[1 - Slot];
-            if (right.Tick > left.Tick)
-                Remote.P += (right.Fish[1 - Slot].P - Remote.P) *
-                            ((renderTick - left.Tick) / (float)(right.Tick - left.Tick));
+            Remote.P += (right.Fish[1 - Slot].P - Remote.P) * blend;
         }
         public void Step(Keys keys)
         {
-            seq++;
-            sent[seq % sent.Length] = clock.ElapsedMilliseconds;
-            history[seq % history.Length] = keys;
+            history.Record(keys, clock.ElapsedMilliseconds);
             if ((keys & Keys.Boost) != 0)
                 dash = seq;
             if (Online && Prediction && World.Pause == 0)
@@ -103,22 +85,18 @@ namespace KoiRush
             Enqueue(outgoing, Protocol.Command(seq, keys & ~Keys.Boost, dash));
             try
             {
-                while (outgoing.Count > 0 && outgoing.Peek().Due <= seq)
-                {
-                    var packet = outgoing.Dequeue().Bytes;
-                    udp.Send(packet, packet.Length);
-                }
-                IPEndPoint ep = null;
-                for (int n = 0; n < 32 && udp.Client.Poll(0, SelectMode.SelectRead); n++)
-                    Enqueue(incoming, udp.Receive(ref ep));
+                while (outgoing.TryTake(seq, out byte[] packet))
+                    udp.Send(packet);
+                for (int n = 0; n < 32 && udp.TryReceive(out byte[] bytes, out _); n++)
+                    Enqueue(incoming, bytes);
             }
             catch (SocketException)
             {
             } // server may not have started yet
-            while (incoming.Count > 0 && incoming.Peek().Due <= seq)
-                Accept(incoming.Dequeue().Bytes);
+            while (incoming.TryTake(seq, out byte[] data))
+                Accept(data);
             Interpolate();
         }
-        public void Dispose() => udp.Close();
+        public void Dispose() => udp.Dispose();
     }
 }

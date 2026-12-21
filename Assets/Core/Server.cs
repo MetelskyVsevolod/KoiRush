@@ -1,4 +1,5 @@
 using System;
+using SyncShoal;
 using System.Net;
 using System.Net.Sockets;
 
@@ -14,19 +15,17 @@ namespace KoiRush
             public bool Boost;
         }
         readonly Peer[] peers = new Peer[2];
-        readonly UdpClient udp;
+        readonly UdpChannel udp;
         public readonly Arena Game = new Arena();
-        public int Port => ((IPEndPoint)udp.Client.LocalEndPoint).Port;
+        public int Port => udp.Port;
         public Server(int port, bool lan = false)
         {
-            udp = new UdpClient(new IPEndPoint(lan ? IPAddress.Any : IPAddress.Loopback, port));
+            udp = new UdpChannel(port, lan);
         }
         void Receive()
         {
-            IPEndPoint from = null;
-            for (int n = 0; n < 64 && udp.Client.Poll(0, SelectMode.SelectRead); n++)
+            for (int n = 0; n < 64 && udp.TryReceive(out byte[] data, out IPEndPoint from); n++)
             {
-                byte[] data = udp.Receive(ref from);
                 if (!Protocol.ReadCommand(data, out int seq, out Keys keys, out int dash))
                     continue;
                 int i = Array.FindIndex(peers, p => p != null && p.Address.Equals(from));
@@ -87,13 +86,13 @@ namespace KoiRush
                 var bytes = Protocol.Snapshot(Game, i, p.Ack, peers[1 - i] == null);
                 try
                 {
-                    udp.Send(bytes, bytes.Length, p.Address);
+                    udp.Send(bytes, p.Address);
                 }
                 catch (SocketException)
                 {
                 }
             }
         }
-        public void Dispose() => udp.Close();
+        public void Dispose() => udp.Dispose();
     }
 }
