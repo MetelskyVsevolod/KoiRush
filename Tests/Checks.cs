@@ -8,8 +8,55 @@ class Checks
             throw new Exception(name);
         Console.WriteLine("PASS  " + name);
     }
+    static void CheckFullMatch()
+    {
+        using (var server = new Server(0))
+        using (var first = new Client("127.0.0.1", server.Port))
+        using (var second = new Client("127.0.0.1", server.Port))
+        using (var waiting = new Client("127.0.0.1", server.Port))
+        {
+            for (int tick = 0; tick < 30; tick++)
+            {
+                first.Step(0);
+                second.Step(0);
+                server.Step();
+            }
+            int retained = first.Slot, released = second.Slot;
+            Check(first.Online && second.Online && retained != released, "both match slots occupied");
+
+            // Send the third peer first to expose any accidental eviction based on packet order.
+            for (int tick = 0; tick < 60; tick++)
+            {
+                waiting.Step(Keys.Boost | Keys.Left);
+                first.Step(0);
+                second.Step(0);
+                server.Step();
+            }
+            Check(!waiting.Online && first.Slot == retained && second.Slot == released &&
+                  first.World.Tick >= 84 && second.World.Tick >= 84, "full match keeps both original peers");
+
+            // The second client goes silent. Its slot remains reserved until the server timeout.
+            for (int tick = 0; tick < 170; tick++)
+            {
+                first.Step(0);
+                waiting.Step(0);
+                server.Step();
+            }
+            Check(!waiting.Online && first.Online && !first.Bot, "silent peer retains its slot during grace period");
+            for (int tick = 0; tick < 40; tick++)
+            {
+                first.Step(0);
+                waiting.Step(0);
+                server.Step();
+            }
+            Check(waiting.Online && waiting.Slot == released && first.Online && first.Slot == retained &&
+                  !waiting.Bot && !first.Bot, "waiting peer acquires only the expired slot");
+        }
+    }
+
     static void Main()
     {
+        CheckFullMatch();
         int i, j;
         bool b;
         Keys k;

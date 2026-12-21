@@ -24,8 +24,30 @@ class Checks : ISyncTarget<int>
             throw new Exception(name);
         passed++;
     }
+    static void CheckRouting()
+    {
+        var router = new ReplicaRouter<int>();
+        var red = new Checks();
+        var blue = new Checks();
+        router.Register(10, 1, red);
+        router.Register(11, 2, blue);
+        Test(!router.Receive(1, 99, 0, 1, 3) && !router.Despawn(1, 99, 0, 2), "unknown object");
+        Test(!router.Receive(2, 10, 99, 100, 5) && red.spawns == 0, "foreign spawn");
+        Test(router.Receive(1, 10, 0, 1, 7) && router.Receive(2, 11, 0, 1, 8), "independent clocks");
+        Test(!router.Despawn(1, 11, 4, 90) && blue.despawns == 0, "foreign despawn");
+        Test(!router.Receive(1, 11, 0, 2, 9) && blue.Capture() == 8, "foreign write");
+        Test(router.Receive(2, 11, 0, 2, 10) && red.Capture() == 7, "owner still writable");
+        Test(router.Despawn(1, 10, 0, 3) && red.despawns == 1, "owner removal");
+        bool duplicate = false;
+        try { router.Register(10, 2, blue); }
+        catch (ArgumentException) { duplicate = true; }
+        Test(duplicate && !router.Receive(1, 10, 0, 4, 6), "duplicate preserves tombstone");
+        Test(router.Receive(1, 10, 1, 0, 12) && red.spawns == 2 && blue.spawns == 1, "owner reuse");
+    }
+
     static void Main()
     {
+        CheckRouting();
         var inputs = new InputHistory<int>(3);
         for (int i = 1; i <= 4; i++)
             inputs.Record(i, 17 * i);

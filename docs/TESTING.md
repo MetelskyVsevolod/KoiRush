@@ -34,7 +34,7 @@ csc /codepage:65001 /out:Checks.exe Assets\Core\*.cs Packages\com.metelsky.syncs
 Checks.exe
 ```
 
-On the reference run the 16 assertions passed, including 12 scores in 3,600 ticks with one impaired client. The score count is an observation and can vary with socket scheduling. This does not measure Internet latency, production capacity or frame rate.
+Three clients also compete for two slots. The waiting client must stay offline during the grace period and join only in the expired slot. On the reference run the 20 assertions passed, including 12 scores in 3,600 ticks with one impaired client. The score count is an observation and can vary with socket scheduling. This does not measure Internet latency, production capacity or frame rate.
 
 ### Review with two clients
 
