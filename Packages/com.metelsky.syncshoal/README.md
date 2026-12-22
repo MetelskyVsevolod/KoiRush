@@ -1,6 +1,6 @@
 # SyncShoal
 
-**0.2.0 · Unity 6.7 · C# · Experimental**
+**0.3.0 · Unity 6.7 · C# · Experimental**
 
 SyncShoal extracts the reusable networking code from [Koi Rush](https://github.com/MetelskyVsevolod/KoiRush). Keep game rules, authority checks and packet schemas in the game. Use the core in a headless server or Unity.
 
@@ -28,6 +28,25 @@ scores.Despawn(1, 11, 0, 2);    // ignored, only peer 2 owns object 11
 ```
 
 セッションと状態の型ごとにルーターを作り、各 ID に専用の受信先と所有者を登録します。送信者は信頼できるセッションから判定してください。ルーター自体は UDP の送信者を認証しません。所有者が変わる場合は別の ID を使い、同じ所有者で ID を再利用する場合は世代番号を増やします。
+
+## Late joins and missed removals / 途中参加と削除通知の再送
+
+For each registered ID, send the last accepted state or removal on join and periodically thereafter.
+Keep state immutable (reference types are retained by reference). Serialize the ID, generation, tick,
+active flag and active state in your game protocol. Skip unseen IDs. Absence never means removal.
+On receipt, call Restore with the trusted owner identity from the session. The same ordering and
+ownership rules apply to live packets and checkpoints. Delivery and retry timing belong to the game.
+
+```csharp
+// In-memory example. Both routers have registered object 10 with owner 1.
+if (scores.TryGetCheckpoint(10, out var update))
+    viewer.Restore(1, 10, update);
+```
+
+参加時と定期的な再送時に、各 ID の最後に受理した状態または削除情報を送ります。
+参照型の状態はコピーされないため、変更しないでください。未受信の ID は送信せず、
+一覧にないだけで削除とは判断しません。受信側はセッションで確認した送信者 ID を
+Restore に渡します。通常の更新と同じ所有者・世代・時刻の検証が適用されます。
 
 ## First remote object
 

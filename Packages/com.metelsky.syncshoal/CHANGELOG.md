@@ -1,3 +1,7 @@
+# 0.3.0
+
+Add per-object checkpoints for late joins and lost despawns. Restoring an update checks ownership, generation and tick. Keep immutable state until replacement or removal.
+
 # 0.2.0
 
 Add ReplicaRouter<T> for session-scoped object IDs with fixed owners. Unknown IDs and foreign updates or removals leave replica clocks untouched. Include the UDP lifecycle example with a second sender under Samples~.

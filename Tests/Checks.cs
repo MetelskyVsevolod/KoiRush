@@ -54,9 +54,47 @@ class Checks
         }
     }
 
+    static void CheckScoreFreeze()
+    {
+        using (var server = new Server(0))
+        using (var viewer = new Client("127.0.0.1", server.Port))
+        using (var scorer = new Client("127.0.0.1", server.Port))
+        {
+            for (int i = 0; i < 30; i++)
+            {
+                viewer.Step(0);
+                scorer.Step(Keys.Left);
+                server.Step();
+            }
+            Check(viewer.Online && scorer.Online && viewer.Slot != scorer.Slot, "score fixture connected");
+            int slot = scorer.Slot;
+            server.Game.Owner = slot;
+            server.Game.Fish[slot].P = Arena.Gate[slot];
+            server.Game.Fish[slot].V = new Vec();
+            int round = viewer.World.Round;
+            for (int i = 0; i < 12 && viewer.World.Pause == 0; i++)
+            {
+                viewer.Step(0);
+                scorer.Step(0);
+                server.Step();
+            }
+            Check(viewer.World.Score[slot] == 1 && viewer.World.Pause > 0, "received scoring snapshot");
+            Check((viewer.Remote.P - viewer.World.Core).Length < .01f, "remote scorer freezes with cargo immediately");
+            for (int i = 0; i < 100 && viewer.World.Round == round; i++)
+            {
+                viewer.Step(0);
+                scorer.Step(0);
+                server.Step();
+            }
+            Check(viewer.World.Round == round + 1 && viewer.World.Pause == 0 &&
+                  (viewer.Remote.P - viewer.World.Fish[slot].P).Length < .01f, "new round starts at spawn");
+        }
+    }
+
     static void Main()
     {
         CheckFullMatch();
+        CheckScoreFreeze();
         int i, j;
         bool b;
         Keys k;

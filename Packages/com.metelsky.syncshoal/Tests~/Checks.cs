@@ -45,9 +45,42 @@ class Checks : ISyncTarget<int>
         Test(router.Receive(1, 10, 1, 0, 12) && red.spawns == 2 && blue.spawns == 1, "owner reuse");
     }
 
+    static void CheckRecovery()
+    {
+        var source = new ReplicaRouter<int>();
+        var viewer = new ReplicaRouter<int>();
+        var local = new Checks();
+        var remote = new Checks();
+        source.Register(10, 1, local);
+        viewer.Register(10, 1, remote);
+        ReplicaCheckpoint<int> live, gone;
+        Test(!source.TryGetCheckpoint(99, out live) && !source.TryGetCheckpoint(10, out live),
+             "no update for unknown or unseen ID");
+        source.Receive(1, 10, 2, 5, 7);
+        source.Receive(1, 10, 2, 9, 8);
+        local.Apply(100); // Presentation may already have advanced beyond the wire state.
+        Test(source.TryGetCheckpoint(10, out live) && live.State == 8 && live.Tick == 9, "accepted state");
+        Test(!viewer.Restore(2, 10, live) && remote.spawns == 0, "foreign checkpoint");
+        Test(viewer.Restore(1, 10, live) && remote.Capture() == 8 && remote.spawns == 1, "late join");
+        Test(!viewer.Restore(1, 10, live) && !viewer.Receive(1, 10, 2, 8, 3), "duplicate and stale state");
+
+        source.Despawn(1, 10, 2, 10); // Drop this datagram. The next checkpoint must repair the viewer.
+        Test(source.TryGetCheckpoint(10, out gone) && !gone.Active && gone.State == 0, "cleared state");
+        Test(!viewer.Restore(2, 10, gone) && viewer.Restore(1, 10, gone), "recover missed despawn");
+        Test(!viewer.Restore(1, 10, gone) && remote.despawns == 1, "idempotent removal");
+        var newcomer = new ReplicaRouter<int>();
+        var target = new Checks();
+        newcomer.Register(10, 1, target);
+        Test(newcomer.Restore(1, 10, gone) && !newcomer.Restore(1, 10, live) &&
+             target.spawns == 0 && target.despawns == 0, "late join after removal");
+        Test(viewer.Receive(1, 10, 3, 0, 42) && !viewer.Restore(1, 10, gone) &&
+             remote.Capture() == 42 && remote.despawns == 1, "delayed removal after ID reuse");
+    }
+
     static void Main()
     {
         CheckRouting();
+        CheckRecovery();
         var inputs = new InputHistory<int>(3);
         for (int i = 1; i <= 4; i++)
             inputs.Record(i, 17 * i);

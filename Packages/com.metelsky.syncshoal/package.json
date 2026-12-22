@@ -1,7 +1,7 @@
 {
   "name": "com.metelsky.syncshoal",
   "displayName": "SyncShoal",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "unity": "6000.7",
   "description": "UDP, input replay, snapshot interpolation and lifecycle hooks for Unity multiplayer games."
 }

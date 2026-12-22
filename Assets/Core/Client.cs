@@ -47,7 +47,9 @@ namespace KoiRush
             if (Online && next.Tick <= World.Tick)
                 return;
             // Cross-player contact is never predicted locally. Replay only our movement.
-            bool reset = !Online || World.Round != next.Round || Slot != slot;
+            // A score freezes the arena immediately. Discard pre-goal interpolation frames.
+            bool reset = !Online || World.Round != next.Round || Slot != slot ||
+                         (World.Pause == 0 && next.Pause > 0);
             World = next;
             Slot = slot;
             Bot = bot;

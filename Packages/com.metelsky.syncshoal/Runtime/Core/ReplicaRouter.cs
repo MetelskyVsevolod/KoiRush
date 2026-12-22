@@ -37,6 +37,22 @@ namespace SyncShoal
             return routes.TryGetValue(objectId, out route) && route.Owner == sender ? route.Replica : null;
         }
 
+        public bool TryGetCheckpoint(int objectId, out ReplicaCheckpoint<T> checkpoint)
+        {
+            Route route;
+            if (routes.TryGetValue(objectId, out route))
+                return route.Replica.TryGetCheckpoint(out checkpoint);
+            checkpoint = new ReplicaCheckpoint<T>(-1, -1, false, default(T));
+            return false;
+        }
+
+        public bool Restore(int sender, int objectId, ReplicaCheckpoint<T> checkpoint)
+        {
+            return checkpoint.Active
+                ? Receive(sender, objectId, checkpoint.Generation, checkpoint.Tick, checkpoint.State)
+                : Despawn(sender, objectId, checkpoint.Generation, checkpoint.Tick);
+        }
+
         public bool Receive(int sender, int objectId, int generation, int tick, T state)
         {
             var replica = Resolve(sender, objectId);
