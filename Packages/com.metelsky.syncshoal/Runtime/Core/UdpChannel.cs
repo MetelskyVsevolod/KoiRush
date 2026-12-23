@@ -45,7 +45,7 @@ namespace SyncShoal
         public void Dispose() => socket.Close();
     }
 
-    // FIFO delay simulator. The caller transfers ownership of the byte array until delivery.
+    // Tick-based delay simulator. The caller transfers ownership of the byte array until delivery.
     public sealed class PacketDelay
     {
         struct Packet
@@ -54,20 +54,33 @@ namespace SyncShoal
             public byte[] Data;
         }
         readonly Queue<Packet> packets = new Queue<Packet>();
+        // Small simulation windows only. Keep earliest arrivals at the end for cheap removal.
+        readonly List<Packet> scheduled;
         readonly Random random;
         public int Dropped { get; private set; }
 
-        public PacketDelay(Random random)
+        public PacketDelay(Random random) : this(random, false) {}
+
+        public PacketDelay(Random random, bool allowReordering)
         {
             this.random = random ?? throw new ArgumentNullException(nameof(random));
+            if (allowReordering) scheduled = new List<Packet>();
         }
 
         public void Enqueue(byte[] data, int tick, int delay, double loss)
         {
+            Enqueue(data, tick, delay, delay, loss);
+        }
+
+        // Draw a uniform delay from the inclusive range after simulating packet loss.
+        public void Enqueue(byte[] data, int tick, int minimumDelay, int maximumDelay, double loss)
+        {
             if (data == null)
                 throw new ArgumentNullException(nameof(data));
-            if (delay < 0)
-                throw new ArgumentOutOfRangeException(nameof(delay));
+            if (minimumDelay < 0)
+                throw new ArgumentOutOfRangeException(nameof(minimumDelay));
+            if (maximumDelay < minimumDelay || maximumDelay > int.MaxValue - (long)tick)
+                throw new ArgumentOutOfRangeException(nameof(maximumDelay));
             if (!(loss >= 0 && loss <= 1))
                 throw new ArgumentOutOfRangeException(nameof(loss));
             if (loss > 0 && random.NextDouble() < loss)
@@ -75,12 +88,31 @@ namespace SyncShoal
                 Dropped++;
                 return;
             }
-            packets.Enqueue(new Packet { Due = checked(tick + delay), Data = data });
+            int delay = minimumDelay;
+            if (minimumDelay != maximumDelay)
+                delay += (int)(random.NextDouble() * (maximumDelay - minimumDelay + 1.0));
+            var packet = new Packet { Due = checked(tick + delay), Data = data };
+            if (scheduled == null)
+            {
+                packets.Enqueue(packet);
+                return;
+            }
+            int index = scheduled.Count;
+            while (index > 0 && scheduled[index - 1].Due <= packet.Due) index--;
+            scheduled.Insert(index, packet);
         }
 
         public bool TryTake(int tick, out byte[] data)
         {
             data = null;
+            if (scheduled != null)
+            {
+                int last = scheduled.Count - 1;
+                if (last < 0 || scheduled[last].Due > tick) return false;
+                data = scheduled[last].Data;
+                scheduled.RemoveAt(last);
+                return true;
+            }
             if (packets.Count == 0 || packets.Peek().Due > tick)
                 return false;
             data = packets.Dequeue().Data;

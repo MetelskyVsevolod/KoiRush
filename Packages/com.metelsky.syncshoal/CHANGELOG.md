@@ -1,3 +1,7 @@
+# 0.4.0
+
+Add inclusive random delay ranges and opt-in delivery by due tick. Preserve FIFO by default and send order for ties. Include a seeded loss and jitter trace test.
+
 # 0.3.0
 
 Add per-object checkpoints for late joins and lost despawns. Restoring an update checks ownership, generation and tick. Keep immutable state until replacement or removal.

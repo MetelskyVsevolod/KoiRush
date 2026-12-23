@@ -91,8 +91,36 @@ class Checks
         }
     }
 
+    static void CheckJitter()
+    {
+        using (var session = new Session())
+        {
+            session.Press('h');
+            var client = session.Player;
+            for (int i = 0; i < 3; i++) session.Press('l');
+            Check(session.Stats && client.Profile == 3, "L selects native jitter profile");
+            int lastTick = 0;
+            for (int tick = 0; tick < 600; tick++)
+            {
+                session.Advance(1d / 60, tick < 60 ? Keys.Right : 0);
+                if (client.World.Tick < lastTick) throw new Exception("stale snapshot rewound game");
+                lastTick = client.World.Tick;
+            }
+            Check(client.Online && lastTick > 575 && client.Dropped == 0, "jitter without artificial loss");
+            Check(client.LateSnapshots > 0 && client.Network == "JITTER LATE " + client.LateSnapshots,
+                  "HUD reports rejected late snapshots");
+            session.Press('l');
+            Check(client.Profile == 0, "jitter cycles back to LAN");
+            for (int tick = 0; tick < 60; tick++) session.Advance(1d / 60, 0);
+            Check(client.Online && client.Pending < 5 &&
+                  (client.Local.P - session.Host.Game.Fish[client.Slot].P).Length < .01f,
+                  "old packets drain and prediction converges on LAN");
+        }
+    }
+
     static void Main()
     {
+        CheckJitter();
         CheckFullMatch();
         CheckScoreFreeze();
         int i, j;

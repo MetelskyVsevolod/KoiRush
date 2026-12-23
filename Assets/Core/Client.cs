@@ -16,22 +16,31 @@ namespace KoiRush
         readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
         int lastAck;
         public int Ping, Slot, Latency, Pending, Profile;
+        public const int ProfileCount = 4;
+        public int LateSnapshots { get; private set; }
         public int Dropped => incoming.Dropped + outgoing.Dropped;
         public bool Bot, Prediction = true, Ghost;
         public float Correction;
         public Arena World = new Arena();
         public Swimmer Local, Remote;
         public bool Online => seq - lastSeen < 120;
-        public string Network => Profile == 0 ? "LAN" : Profile == 1 ? "133 ms" : "233 ms / 8% loss";
+        public string Network => Profile == 3 ? "JITTER LATE " + LateSnapshots :
+                                 Profile == 2 ? "233 ms / 8% loss" : Profile == 1 ? "133 ms" : "LAN";
         public Client(string ip, int port)
         {
             udp = new UdpChannel(IPAddress.Parse(ip), port);
             var random = new Random(725);
-            incoming = new PacketDelay(random);
-            outgoing = new PacketDelay(random);
+            incoming = new PacketDelay(random, allowReordering: true);
+            outgoing = new PacketDelay(random, allowReordering: true);
         }
         void Enqueue(PacketDelay queue, byte[] bytes)
         {
+            if (Profile == 3)
+            {
+                // Vary both directions independently of the simulation clock.
+                queue.Enqueue(bytes, seq, 1, 9, 0);
+                return;
+            }
             queue.Enqueue(bytes, seq, Profile == 2 ? 7 : Profile == 1 ? 4 : 0, Profile == 2 ? .08 : 0);
         }
         static Swimmer Predict(Swimmer state, Keys input)
@@ -45,7 +54,10 @@ namespace KoiRush
             if (next == null || !history.Contains(ack))
                 return;
             if (Online && next.Tick <= World.Tick)
+            {
+                LateSnapshots++;
                 return;
+            }
             // Cross-player contact is never predicted locally. Replay only our movement.
             // A score freezes the arena immediately. Discard pre-goal interpolation frames.
             bool reset = !Online || World.Round != next.Round || Slot != slot ||

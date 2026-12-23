@@ -34,7 +34,7 @@ Select **日本語** below the pond to change languages. The browser remembers y
 
 | Key | What changes |
 | --- | --- |
-| **L** | Added round-trip delay and loss. The browser cycles through 0 ms, 133 ms, 233 ms with 8% loss and 400 ms with 12% loss. Native builds use the first three profiles. |
+| **L** | Added round-trip delay and loss. The browser cycles through 0 ms, 133 ms, 233 ms with 8% loss and 400 ms with 12% loss. Native builds use the first three, then **JITTER**. Each direction adds 1–9 ticks of delay per packet at 60 Hz with no simulated loss. **LATE** counts snapshots rejected during this session because their server tick was already seen or superseded. Press L again to return to LAN. |
 | **P** | Predict movement locally or wait for the server. The server always decides steals and scores. |
 | **G** | Show the confirmed position as a pale fish in the browser or a broken white ring on desktop. |
 

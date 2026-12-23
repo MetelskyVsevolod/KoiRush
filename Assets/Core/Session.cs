@@ -72,7 +72,7 @@ namespace KoiRush
                 if (ch == 'g')
                     Player.Ghost = !Player.Ghost;
                 if (ch == 'l')
-                    Player.Profile = (Player.Profile + 1) % 3;
+                    Player.Profile = (Player.Profile + 1) % Client.ProfileCount;
                 return;
             }
             if (Editing)

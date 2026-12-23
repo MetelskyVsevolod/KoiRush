@@ -77,8 +77,60 @@ class Checks : ISyncTarget<int>
              remote.Capture() == 42 && remote.despawns == 1, "delayed removal after ID reuse");
     }
 
+    static string JitterTrace(int seed)
+    {
+        var network = new PacketDelay(new Random(seed), allowReordering: true);
+        for (int i = 0; i < 64; i++)
+            network.Enqueue(new byte[] { (byte)i }, i, 1, 9, .15);
+        var trace = new System.Text.StringBuilder();
+        int received = 0, previous = -1;
+        bool reordered = false;
+        var seen = new bool[64];
+        for (int tick = 0; tick <= 72; tick++)
+        {
+            byte[] packet;
+            while (network.TryTake(tick, out packet))
+            {
+                int id = packet[0];
+                if (seen[id] || tick - id < 1 || tick - id > 9)
+                    throw new Exception("duplicate or outside jitter window");
+                seen[id] = true;
+                reordered |= id < previous;
+                previous = id;
+                received++;
+                trace.Append(tick).Append('/').Append(id).Append(' ');
+            }
+        }
+        Test(reordered && network.Dropped > 0 && received + network.Dropped == 64, "jitter and loss");
+        return trace.ToString();
+    }
+
+    static void CheckDelay()
+    {
+        var fifo = new PacketDelay(new Random(1));
+        var ordered = new PacketDelay(new Random(1), true);
+        foreach (var queue in new[] { fifo, ordered })
+        {
+            queue.Enqueue(new byte[] { 1 }, 0, 8, 0);
+            queue.Enqueue(new byte[] { 2 }, 1, 2, 0);
+            queue.Enqueue(new byte[] { 3 }, 2, 1, 0);
+        }
+        byte[] data;
+        Test(!fifo.TryTake(3, out data) && fifo.TryTake(8, out data) && data[0] == 1, "legacy FIFO");
+        Test(!ordered.TryTake(2, out data) && ordered.TryTake(3, out data) && data[0] == 2 &&
+             ordered.TryTake(3, out data) && data[0] == 3, "stable ties after overtaking");
+        Test(!ordered.TryTake(7, out data) && ordered.TryTake(8, out data) && data[0] == 1 &&
+             !ordered.TryTake(8, out data), "delayed packet drains once");
+        bool rejected = false;
+        try { ordered.Enqueue(new byte[1], 0, 4, 2, 0); }
+        catch (ArgumentOutOfRangeException) { rejected = true; }
+        Test(rejected, "inverted jitter range");
+        Test(JitterTrace(725) == JitterTrace(725), "repeatable jitter trace");
+    }
+
     static void Main()
     {
+        CheckDelay();
         CheckRouting();
         CheckRecovery();
         var inputs = new InputHistory<int>(3);

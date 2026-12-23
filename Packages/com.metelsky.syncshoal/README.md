@@ -1,6 +1,6 @@
 # SyncShoal
 
-**0.3.0 · Unity 6.7 · C# · Experimental**
+**0.4.0 · Unity 6.7 · C# · Experimental**
 
 SyncShoal extracts the reusable networking code from [Koi Rush](https://github.com/MetelskyVsevolod/KoiRush). Keep game rules, authority checks and packet schemas in the game. Use the core in a headless server or Unity.
 
@@ -13,6 +13,23 @@ In Unity Package Manager choose **Install package from disk** and select this fo
 - **InputHistory&lt;T&gt;** records local commands and timestamps. Check Contains before replaying from authoritative state. Use a fresh history per session.
 - **SnapshotBuffer&lt;T&gt;** accepts increasing nonnegative server ticks. Clear on a clock reset. Advance once per simulation tick to get two snapshots and a clamped blend fraction.
 - **Replica&lt;T&gt;** delivers spawn, state and despawn to an ISyncTarget&lt;T&gt;. Route validated messages by object ID. Keep each replica for the session, even across despawns. Increase generation before reusing an ID. Late packets cannot revive an old generation. The game must resend despawns or reconcile from a full roster.
+
+## Simulated jitter / 遅延のゆらぎ
+
+```csharp
+var link = new SyncShoal.PacketDelay(new System.Random(725), allowReordering: true);
+link.Enqueue(payload, tick, 1, 9, 0.08); // 1–9 ticks inclusive, 8% loss
+while (link.TryTake(tick, out var packet)) Receive(packet);
+```
+
+Use one queue per direction. The default queue stays FIFO. With reordering enabled, earlier deadlines
+win and ties retain send order. Use short simulation windows because insertion takes linear time.
+For repeatable tests, replay the same inputs and seed on the same runtime. Packet loss is sampled
+before delay. A fixed delay draws no jitter sample.
+
+方向ごとにキューを用意します。既定は送信順です。並べ替えを有効にすると到着予定が早い順に取り出し、
+同時刻なら送信順を維持します。挿入時間はキューの長さに比例するため、短い遅延のテストに適しています。
+同じ実行環境、シード、入力で再現できます。上の例では 8% の損失判定後、1～9 ティックの遅延を加えます。
 
 ## Route several objects / 複数のオブジェクトを振り分ける
 
