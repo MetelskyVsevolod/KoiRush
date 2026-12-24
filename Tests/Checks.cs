@@ -110,7 +110,8 @@ class Checks
             Check(client.LateSnapshots > 0 && client.Network == "JITTER LATE " + client.LateSnapshots,
                   "HUD reports rejected late snapshots");
             session.Press('l');
-            Check(client.Profile == 0, "jitter cycles back to LAN");
+            session.Press('l');
+            Check(client.Profile == 0, "cycle back to LAN");
             for (int tick = 0; tick < 60; tick++) session.Advance(1d / 60, 0);
             Check(client.Online && client.Pending < 5 &&
                   (client.Local.P - session.Host.Game.Fish[client.Slot].P).Length < .01f,
@@ -118,8 +119,44 @@ class Checks
         }
     }
 
+    static void CheckBurst()
+    {
+        using (var session = new Session())
+        {
+            session.Start(true);
+            var client = session.Player;
+            var arena = session.Host.Game;
+            double dt = 1d / Arena.Hz;
+            for (int i = 0; i < 30; i++) session.Advance(dt, 0);
+            for (int i = 0; i < 4; i++) session.Press('l');
+            Check(client.Online && client.Profile == 4 && session.Stats, "select burst after joining");
+            session.Press(' ');
+            for (int i = 0; i < 6; i++) session.Advance(dt, 0);
+            Check(client.Dropped == 6 && client.Network == "BURST DROP" &&
+                  arena.Fish[client.Slot].Dash == 0, "first six commands lost including dash");
+            session.Advance(dt, 0);
+            Check(arena.Fish[client.Slot].Dash == 10 && client.Network == "BURST 100 MS",
+                  "next command recovers dash");
+            int activations = 1;
+            for (int tick = 8; tick <= 120; tick++)
+            {
+                session.Advance(dt, 0);
+                if (arena.Fish[client.Slot].Dash == 10) activations++;
+            }
+            Check(activations == 1 && client.Dropped == 6 && client.Online,
+                  "no repeated dash after cooldown");
+            session.Advance(dt, 0);
+            Check(client.Dropped == 7, "second burst starts two seconds after first");
+            session.Press('l');
+            for (int i = 0; i < 12; i++) session.Advance(dt, 0);
+            Check(client.Profile == 0 && client.Dropped == 7 && client.Pending < 5,
+                  "LAN cancels active burst immediately");
+        }
+    }
+
     static void Main()
     {
+        CheckBurst();
         CheckJitter();
         CheckFullMatch();
         CheckScoreFreeze();

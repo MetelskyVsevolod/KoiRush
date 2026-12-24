@@ -128,8 +128,37 @@ class Checks : ISyncTarget<int>
         Test(JitterTrace(725) == JitterTrace(725), "repeatable jitter trace");
     }
 
+    static void CheckLossBurst()
+    {
+        foreach (bool reorder in new[] { false, true })
+        {
+            var link = new PacketDelay(new Random(4), reorder);
+            link.SetLossBurst(10, 3);
+            link.Enqueue(new byte[] { 1 }, 9, 2, 0);
+            link.Enqueue(new byte[] { 2 }, 10, 0, 0);
+            link.Enqueue(new byte[] { 3 }, 10, 0, 1);
+            link.Enqueue(new byte[] { 4 }, 12, 0, 0);
+            link.Enqueue(new byte[] { 5 }, 13, 0, 0);
+            byte[] data;
+            Test(link.Dropped == 3 && link.InLossBurst(10) && !link.InLossBurst(13), "burst boundaries");
+            Test(link.TryTake(11, out data) && data[0] == 1 && !link.TryTake(12, out data),
+                 "preserve in-flight traffic");
+            Test(link.TryTake(13, out data) && data[0] == 5 && !link.TryTake(13, out data),
+                 "resume after skipped ticks");
+            link.SetLossBurst(int.MaxValue - 1, 4);
+            Test(link.InLossBurst(int.MaxValue) && !link.InLossBurst(10), "replace without overflow");
+            bool rejected = false;
+            try { link.SetLossBurst(0, -1); }
+            catch (ArgumentOutOfRangeException) { rejected = true; }
+            Test(rejected && link.InLossBurst(int.MaxValue), "invalid duration preserves schedule");
+            link.SetLossBurst(0, 0);
+            Test(!link.InLossBurst(int.MaxValue) && !link.InLossBurst(0), "cancel burst");
+        }
+    }
+
     static void Main()
     {
+        CheckLossBurst();
         CheckDelay();
         CheckRouting();
         CheckRecovery();

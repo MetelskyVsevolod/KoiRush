@@ -1,3 +1,7 @@
+# 0.5.0
+
+Schedule deterministic bursts of packet loss by simulation tick. Preserve in-flight packets and expose the active window to diagnostics.
+
 # 0.4.0
 
 Add inclusive random delay ranges and opt-in delivery by due tick. Preserve FIFO by default and send order for ties. Include a seeded loss and jitter trace test.

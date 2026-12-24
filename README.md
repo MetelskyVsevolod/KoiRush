@@ -34,9 +34,11 @@ Select **日本語** below the pond to change languages. The browser remembers y
 
 | Key | What changes |
 | --- | --- |
-| **L** | Added round-trip delay and loss. The browser cycles through 0 ms, 133 ms, 233 ms with 8% loss and 400 ms with 12% loss. Native builds use the first three, then **JITTER**. Each direction adds 1–9 ticks of delay per packet at 60 Hz with no simulated loss. **LATE** counts snapshots rejected during this session because their server tick was already seen or superseded. Press L again to return to LAN. |
+| **L** | Added round-trip delay and loss. The browser cycles through 0 ms, 133 ms, 233 ms with 8% loss and 400 ms with 12% loss. Native builds use the first three, then **JITTER**. Each direction adds 1–9 ticks of delay per packet at 60 Hz with no simulated loss. **LATE** counts snapshots rejected during this session because their server tick was already seen or superseded. Press L again for **BURST**, then once more for LAN. |
 | **P** | Predict movement locally or wait for the server. The server always decides steals and scores. |
 | **G** | Show the confirmed position as a pale fish in the browser or a broken white ring on desktop. |
+
+**Native burst test.** From LAN, press L four times, then dash as you enter BURST. The client drops the first six outgoing commands (100 ms) and repeats this every two seconds. Incoming snapshots still arrive. Watch DROP increase in groups of six. The next command repeats the dash sequence so the server can recover a missed dash once.
 
 In the browser, **SITE** times a small HTTP request, **PEER** times a direct connection and **TAB** times a connection between windows. **SIM** is the artificial delay. **ACK** and the graph show the age of the last acknowledged input. **REPLAY** counts inputs reapplied after a snapshot, **FIX** shows the position correction in pixels and **DROP** counts simulated losses.
 

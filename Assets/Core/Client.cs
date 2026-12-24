@@ -15,8 +15,21 @@ namespace KoiRush
         int dash, lastSeen = -999;
         readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
         int lastAck;
-        public int Ping, Slot, Latency, Pending, Profile;
-        public const int ProfileCount = 4;
+        public int Ping, Slot, Latency, Pending;
+        public const int ProfileCount = 5;
+        const int BurstProfile = 4;
+        int profile, burstOrigin;
+        public int Profile
+        {
+            get => profile;
+            set
+            {
+                if (profile == value) return;
+                outgoing.SetLossBurst(0, 0);
+                profile = value;
+                burstOrigin = seq;
+            }
+        }
         public int LateSnapshots { get; private set; }
         public int Dropped => incoming.Dropped + outgoing.Dropped;
         public bool Bot, Prediction = true, Ghost;
@@ -24,7 +37,9 @@ namespace KoiRush
         public Arena World = new Arena();
         public Swimmer Local, Remote;
         public bool Online => seq - lastSeen < 120;
-        public string Network => Profile == 3 ? "JITTER LATE " + LateSnapshots :
+        public string Network => Profile == BurstProfile ?
+                                     (outgoing.InLossBurst(seq) ? "BURST DROP" : "BURST 100 MS") :
+                                 Profile == 3 ? "JITTER LATE " + LateSnapshots :
                                  Profile == 2 ? "233 ms / 8% loss" : Profile == 1 ? "133 ms" : "LAN";
         public Client(string ip, int port)
         {
@@ -96,6 +111,9 @@ namespace KoiRush
                 dash = seq;
             if (Online && Prediction && World.Pause == 0)
                 Local.Move(keys);
+            // Drop six consecutive commands at 60 Hz. Keep returning snapshots visible.
+            if (Profile == BurstProfile && (seq - burstOrigin - 1) % (2 * Arena.Hz) == 0)
+                outgoing.SetLossBurst(seq, Arena.Hz / 10);
             Enqueue(outgoing, Protocol.Command(seq, keys & ~Keys.Boost, dash));
             try
             {

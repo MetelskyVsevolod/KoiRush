@@ -58,6 +58,19 @@ namespace SyncShoal
         readonly List<Packet> scheduled;
         readonly Random random;
         public int Dropped { get; private set; }
+        int burstStart;
+        long burstEnd;
+
+        // Replace the loss window. Already scheduled datagrams remain in flight.
+        public void SetLossBurst(int firstTick, int durationTicks)
+        {
+            if (durationTicks < 0)
+                throw new ArgumentOutOfRangeException(nameof(durationTicks));
+            burstStart = firstTick;
+            burstEnd = (long)firstTick + durationTicks;
+        }
+
+        public bool InLossBurst(int tick) => tick >= burstStart && tick < burstEnd;
 
         public PacketDelay(Random random) : this(random, false) {}
 
@@ -83,7 +96,7 @@ namespace SyncShoal
                 throw new ArgumentOutOfRangeException(nameof(maximumDelay));
             if (!(loss >= 0 && loss <= 1))
                 throw new ArgumentOutOfRangeException(nameof(loss));
-            if (loss > 0 && random.NextDouble() < loss)
+            if (InLossBurst(tick) || (loss > 0 && random.NextDouble() < loss))
             {
                 Dropped++;
                 return;

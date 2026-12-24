@@ -1,6 +1,6 @@
 # SyncShoal
 
-**0.4.0 · Unity 6.7 · C# · Experimental**
+**0.5.0 · Unity 6.7 · C# · Experimental**
 
 SyncShoal extracts the reusable networking code from [Koi Rush](https://github.com/MetelskyVsevolod/KoiRush). Keep game rules, authority checks and packet schemas in the game. Use the core in a headless server or Unity.
 
@@ -30,6 +30,17 @@ before delay. A fixed delay draws no jitter sample.
 方向ごとにキューを用意します。既定は送信順です。並べ替えを有効にすると到着予定が早い順に取り出し、
 同時刻なら送信順を維持します。挿入時間はキューの長さに比例するため、短い遅延のテストに適しています。
 同じ実行環境、シード、入力で再現できます。上の例では 8% の損失判定後、1～9 ティックの遅延を加えます。
+
+## Burst loss / 連続パケット損失
+
+Call `link.SetLossBurst(120, 6)` before enqueueing tick 120. Every packet submitted on ticks 120–125
+is dropped, even if several arrive on one tick. Tick 126 resumes the normal loss and jitter settings.
+Queued packets still arrive. Forced drops count once in `Dropped` and consume no random draws.
+A new call replaces the window. Pass zero duration to cancel. Query `link.InLossBurst(tick)` for the HUD.
+
+120 ティック目の送信前に `link.SetLossBurst(120, 6)` を呼ぶと、120～125 ティックに投入した
+全パケットが破棄され、126 ティック目に通常の設定へ戻ります。すでに待機中のパケットは届きます。
+再設定で期間を置き換え、長さ 0 で解除できます。現在の状態は `link.InLossBurst(tick)` で確認できます。
 
 ## Route several objects / 複数のオブジェクトを振り分ける
 
