@@ -154,8 +154,38 @@ class Checks
         }
     }
 
+    // A guest may open the game before the host does. Joining must not need a restart.
+    static void CheckLateHost()
+    {
+        const int waitingTicks = Arena.Hz;
+        const int joiningTicks = Arena.Hz / 2;
+        int port;
+        using (var closed = new Server(0))
+        {
+            port = closed.Port;
+        }
+        using (var guest = new Client("127.0.0.1", port))
+        {
+            for (var tick = 0; tick < waitingTicks; tick++)
+            {
+                guest.Step(0);
+            }
+            Check(!guest.Online, "guest waits while no host is listening");
+            using (var host = new Server(port))
+            {
+                for (var tick = 0; tick < joiningTicks; tick++)
+                {
+                    guest.Step(0);
+                    host.Step();
+                }
+                Check(guest.Online && guest.Bot, "waiting guest joins once the host starts");
+            }
+        }
+    }
+
     static void Main()
     {
+        CheckLateHost();
         CheckBurst();
         CheckJitter();
         CheckFullMatch();

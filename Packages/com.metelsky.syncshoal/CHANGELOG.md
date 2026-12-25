@@ -1,3 +1,11 @@
+# 0.6.1
+
+SyncPose keeps tracking updates while disabled and shows the latest pose when enabled again. Previously an object that had stopped moving stayed invisible, because resent updates carry the same tick. Add editor-free checks for the component.
+
+# 0.6.0
+
+Keep receiving and sending after a peer closes its port. UdpChannel now counts these system reports in Unreachable instead of throwing SocketException, which could hide waiting datagrams or drop the next send. Other network errors still throw.
+
 # 0.5.0
 
 Schedule deterministic bursts of packet loss by simulation tick. Preserve in-flight packets and expose the active window to diagnostics.

@@ -1,14 +1,14 @@
 # SyncShoal
 
-**0.5.0 · Unity 6.7 · C# · Experimental**
+**0.6.1 · Unity 6.7 · C# · Experimental**
 
 SyncShoal extracts the reusable networking code from [Koi Rush](https://github.com/MetelskyVsevolod/KoiRush). Keep game rules, authority checks and packet schemas in the game. Use the core in a headless server or Unity.
 
 ## Install and try
 
-In Unity Package Manager choose **Install package from disk** and select this folder’s package.json. Alternatively copy the package into Packages/com.metelsky.syncshoal. Use only one installation per project. For Mono builds compile Runtime/Core/*.cs alongside the game. Run `bash Tests~/run.sh` with Mono installed.
+In Unity Package Manager choose **Install package from disk** and select this folder’s package.json. Alternatively copy the package into Packages/com.metelsky.syncshoal. Use only one installation per project. For Mono builds compile Runtime/Core/*.cs alongside the game. Run `bash Tests~/run.sh` with Mono installed. It checks SyncPose against a small stand-in for UnityEngine, not in Play Mode.
 
-- **UdpChannel** connects to an IPv4 server or listens on loopback by default. Poll a bounded number of packets per simulation tick. Network errors surface as SocketException. Trusted LAN prototypes only. No authentication, encryption, relay, guaranteed delivery or browser UDP.
+- **UdpChannel** connects to an IPv4 server or listens on loopback by default. Poll a bounded number of packets per simulation tick. A closed peer port only raises the `Unreachable` counter. Other network errors surface as SocketException. Trusted LAN prototypes only. No authentication, encryption, relay, guaranteed delivery or browser UDP.
 - **PacketDelay** simulates FIFO delay and loss. Pass a seeded Random for repeatable runs.
 - **InputHistory&lt;T&gt;** records local commands and timestamps. Check Contains before replaying from authoritative state. Use a fresh history per session.
 - **SnapshotBuffer&lt;T&gt;** accepts increasing nonnegative server ticks. Clear on a clock reset. Advance once per simulation tick to get two snapshots and a clamped blend fraction.
@@ -88,13 +88,13 @@ fish.Receive(0, 12, default(UnityEngine.Pose)); // returns false
 fish.Receive(1, 0, new UnityEngine.Pose(UnityEngine.Vector3.right, UnityEngine.Quaternion.identity));  // new generation
 ```
 
-The first accepted pose shows the child. Despawn hides it. For custom data implement Capture, OnSpawn, Apply and OnDespawn on your target. Capture is an explicit sender hook. The adapter does not automatically send transforms, create prefabs or assign ownership. Koi Rush uses its own swimmer simulation and rendering.
+The first accepted pose shows the child. Despawn hides it. Disabling the component or its object hides the child but keeps tracking, so it returns at the latest pose. For custom data implement Capture, OnSpawn, Apply and OnDespawn on your target. Capture is an explicit sender hook. The adapter does not automatically send transforms, create prefabs or assign ownership. Koi Rush uses its own swimmer simulation and rendering.
 
 ## 日本語
 
-Unity 6.7 向けの試作版です。Package Manager の「ディスクからパッケージをインストール」で package.json を選択します。UDP 通信、遅延とパケットロスの再現、入力の再適用、スナップショット補間を提供します。UDP は信頼できる LAN 内で使用してください。ブラウザ版の通信は対象外です。
+Unity 6.7 向けの試作版です。Package Manager の「ディスクからパッケージをインストール」で package.json を選択します。UDP 通信、遅延とパケットロスの再現、入力の再適用、スナップショット補間を提供します。UDP は信頼できる LAN 内で使用してください。相手のポートが閉じている場合は例外を出さず、`Unreachable` の値を増やして通信を続けます。ブラウザ版の通信は対象外です。
 
-有効な親に SyncPose を追加し、表示用の子を Visual に指定します。受信側で検証した姿勢を Receive に渡し、削除時は Despawn を呼びます。同じ ID の再利用時は世代番号を増やします。独自の状態には ISyncTarget&lt;T&gt; を実装します。送信処理、所有権の判定、パケット形式はゲーム側で管理します。
+有効な親に SyncPose を追加し、表示用の子を Visual に指定します。受信側で検証した姿勢を Receive に渡し、削除時は Despawn を呼びます。無効にしている間は表示用の子を隠したまま更新を受け取り、再び有効にすると最新の姿勢で表示します。同じ ID の再利用時は世代番号を増やします。独自の状態には ISyncTarget&lt;T&gt; を実装します。送信処理、所有権の判定、パケット形式はゲーム側で管理します。
 
 ## Update a consumer / 更新手順
 

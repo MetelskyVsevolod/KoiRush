@@ -1,4 +1,6 @@
 using System;
+using System.Net;
+using System.Threading;
 using SyncShoal;
 
 class Checks : ISyncTarget<int>
@@ -156,8 +158,73 @@ class Checks : ISyncTarget<int>
         }
     }
 
+    static bool Await(UdpChannel channel, out byte[] data, out IPEndPoint sender)
+    {
+        const int attempts = 200;
+        const int pauseMilliseconds = 5;
+        for (var i = 0; i < attempts; i++)
+        {
+            if (channel.TryReceive(out data, out sender))
+            {
+                return true;
+            }
+            Thread.Sleep(pauseMilliseconds);
+        }
+        data = null;
+        sender = null;
+        return false;
+    }
+
+    // Send to a port that was just closed. Loopback returns the report before the pause ends.
+    static UdpChannel ChannelWithReport(out int closedPort)
+    {
+        const int reportMilliseconds = 50;
+        using (var closed = new UdpChannel(0))
+        {
+            closedPort = closed.Port;
+        }
+        var channel = new UdpChannel(IPAddress.Loopback, closedPort);
+        channel.Send(new byte[] { 1 });
+        Thread.Sleep(reportMilliseconds);
+        return channel;
+    }
+
+    static void CheckUnreachablePeer()
+    {
+        byte[] data;
+        IPEndPoint sender;
+        int port;
+        using (var client = ChannelWithReport(out port))
+        {
+            Test(!client.TryReceive(out data, out sender) && data == null && sender == null, "report is not a packet");
+            Test(client.Unreachable == 1, "count closed port");
+            using (var server = new UdpChannel(port))
+            {
+                client.Send(new byte[] { 2 });
+                Test(Await(server, out data, out sender) && data[0] == 2, "same channel reaches a late server");
+                server.Send(new byte[] { 3 }, sender);
+                Test(Await(client, out data, out sender) && data[0] == 3 && client.Unreachable == 1, "reply");
+            }
+        }
+        using (var client = ChannelWithReport(out port))
+        using (var server = new UdpChannel(port))
+        {
+            client.Send(new byte[] { 4 });
+            Test(Await(server, out data, out sender) && data[0] == 4, "report does not swallow the next send");
+        }
+        using (var client = ChannelWithReport(out port))
+        using (var server = new UdpChannel(port))
+        {
+            const int deliveryMilliseconds = 50;
+            server.Send(new byte[] { 5 }, new IPEndPoint(IPAddress.Loopback, client.Port));
+            Thread.Sleep(deliveryMilliseconds);
+            Test(client.TryReceive(out data, out sender) && data[0] == 5, "report does not hide a waiting packet");
+        }
+    }
+
     static void Main()
     {
+        CheckUnreachablePeer();
         CheckLossBurst();
         CheckDelay();
         CheckRouting();

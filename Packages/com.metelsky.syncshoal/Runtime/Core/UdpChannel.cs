@@ -8,7 +8,15 @@ namespace SyncShoal
     // Tick-driven IPv4 transport. Call on the simulation thread and bound each receive loop.
     public sealed class UdpChannel : IDisposable
     {
+        // Stop after this many error reports so one call cannot stall a simulation tick.
+        const int MaxReportsPerReceive = 64;
+        const int SendAttempts = 2;
+
         readonly UdpClient socket;
+
+        // Reports that a destination port was closed. One report does not mean the peer left the session.
+        public int Unreachable { get; private set; }
+
         public int Port => ((IPEndPoint)socket.Client.LocalEndPoint).Port;
 
         public UdpChannel(int port, bool lan = false)
@@ -30,18 +38,58 @@ namespace SyncShoal
             }
         }
 
+        // Skip reports about earlier sends. A closed peer must not hide datagrams from the others.
         public bool TryReceive(out byte[] bytes, out IPEndPoint sender)
         {
+            for (var reports = 0; reports < MaxReportsPerReceive; reports++)
+            {
+                sender = null;
+                if (!socket.Client.Poll(0, SelectMode.SelectRead))
+                {
+                    break;
+                }
+                try
+                {
+                    bytes = socket.Receive(ref sender);
+                    return true;
+                }
+                catch (SocketException error) when (IsUnreachable(error))
+                {
+                    Unreachable++;
+                }
+            }
             sender = null;
             bytes = null;
-            if (!socket.Client.Poll(0, SelectMode.SelectRead))
-                return false;
-            bytes = socket.Receive(ref sender);
-            return true;
+            return false;
         }
 
-        public void Send(byte[] bytes) => socket.Send(bytes, bytes.Length);
-        public void Send(byte[] bytes, IPEndPoint peer) => socket.Send(bytes, bytes.Length, peer);
+        public void Send(byte[] bytes) => Transmit(bytes, null);
+        public void Send(byte[] bytes, IPEndPoint peer) => Transmit(bytes, peer);
+
+        // A pending report makes the system refuse the next send. Clear it and send that datagram again.
+        void Transmit(byte[] bytes, IPEndPoint peer)
+        {
+            for (var attempt = 0; attempt < SendAttempts; attempt++)
+            {
+                try
+                {
+                    socket.Send(bytes, bytes.Length, peer);
+                    return;
+                }
+                catch (SocketException error) when (IsUnreachable(error))
+                {
+                    Unreachable++;
+                }
+            }
+        }
+
+        // Windows reports a reset. Linux and macOS report a refused connection.
+        static bool IsUnreachable(SocketException error)
+        {
+            return error.SocketErrorCode == SocketError.ConnectionReset ||
+                   error.SocketErrorCode == SocketError.ConnectionRefused;
+        }
+
         public void Dispose() => socket.Close();
     }
 

@@ -24,17 +24,30 @@ namespace SyncShoal
         }
 
         public Pose Capture() => new Pose(visual.position, visual.rotation);
-        public bool Receive(int generation, int tick,
-                            Pose pose) => isActiveAndEnabled && replica != null
-                                          && replica.Receive(generation, tick, pose);
+
+        // Keep tracking while disabled. A resent update has the same tick and would be ignored later.
+        public bool Receive(int generation, int tick, Pose pose)
+        {
+            return replica != null && visual != null && replica.Receive(generation, tick, pose);
+        }
+
         public bool Despawn(int generation, int tick) => replica != null && replica.Despawn(generation, tick);
         public void OnSpawn() {}
         public void Apply(Pose state)
         {
             visual.SetPositionAndRotation(state.position, state.rotation);
-            visual.gameObject.SetActive(true);
+            visual.gameObject.SetActive(isActiveAndEnabled);
         }
         public void OnDespawn() => visual.gameObject.SetActive(false);
+
+        void OnEnable()
+        {
+            if (replica != null && visual != null)
+            {
+                visual.gameObject.SetActive(replica.Active);
+            }
+        }
+
         void OnDisable()
         {
             if (replica != null && visual != null)
