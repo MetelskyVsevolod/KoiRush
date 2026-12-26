@@ -1,6 +1,6 @@
 # SyncShoal
 
-**0.6.1 · Unity 6.7 · C# · Experimental**
+**0.6.2 · Unity 6.7 · C# · Experimental**
 
 SyncShoal extracts the reusable networking code from [Koi Rush](https://github.com/MetelskyVsevolod/KoiRush). Keep game rules, authority checks and packet schemas in the game. Use the core in a headless server or Unity.
 
@@ -90,9 +90,21 @@ fish.Receive(1, 0, new UnityEngine.Pose(UnityEngine.Vector3.right, UnityEngine.Q
 
 The first accepted pose shows the child. Despawn hides it. Disabling the component or its object hides the child but keeps tracking, so it returns at the latest pose. For custom data implement Capture, OnSpawn, Apply and OnDespawn on your target. Capture is an explicit sender hook. The adapter does not automatically send transforms, create prefabs or assign ownership. Koi Rush uses its own swimmer simulation and rendering.
 
+For owner checks, register the component as a target after Awake. Choose one update path per
+component for the session. The router and direct Receive each maintain their own tick history.
+
+```csharp
+var poses = new SyncShoal.ReplicaRouter<UnityEngine.Pose>();
+poses.Register(12, 3, fish); // object 12 belongs to peer 3
+poses.Receive(3, 12, 1, 10, pose); // derive sender 3 from the trusted session
+poses.Despawn(3, 12, 1, 11);
+```
+
 ## 日本語
 
 Unity 6.7 向けの試作版です。Package Manager の「ディスクからパッケージをインストール」で package.json を選択します。UDP 通信、遅延とパケットロスの再現、入力の再適用、スナップショット補間を提供します。UDP は信頼できる LAN 内で使用してください。相手のポートが閉じている場合は例外を出さず、`Unreachable` の値を増やして通信を続けます。ブラウザ版の通信は対象外です。
+
+所有者を検証する場合は Awake 後に SyncPose を ReplicaRouter に登録します。直接受信とルーター経由では時刻を別々に管理するため、同じコンポーネントでは一方だけを使ってください。
 
 有効な親に SyncPose を追加し、表示用の子を Visual に指定します。受信側で検証した姿勢を Receive に渡し、削除時は Despawn を呼びます。無効にしている間は表示用の子を隠したまま更新を受け取り、再び有効にすると最新の姿勢で表示します。同じ ID の再利用時は世代番号を増やします。独自の状態には ISyncTarget&lt;T&gt; を実装します。送信処理、所有権の判定、パケット形式はゲーム側で管理します。
 

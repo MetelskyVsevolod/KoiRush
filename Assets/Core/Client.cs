@@ -15,7 +15,11 @@ namespace KoiRush
         int dash, lastSeen = -999;
         readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
         int lastAck;
-        public int Ping, Slot, Latency, Pending;
+        public int Ping, Slot;
+        // ACK age advances on client ticks even when the server has stopped sending.
+        public int Pending => Online ? seq - lastAck : 0;
+        public int Latency => (int)(Pending * 1000L / Arena.Hz);
+        public int Replayed { get; private set; }
         public const int ProfileCount = 5;
         const int BurstProfile = 4;
         int profile, burstOrigin;
@@ -86,12 +90,14 @@ namespace KoiRush
                 Ping = (int)(clock.ElapsedMilliseconds - history.SentAt(ack));
                 lastAck = ack;
             }
-            Pending = seq - ack;
-            Latency = Pending * 1000 / Arena.Hz;
+            Replayed = 0;
             Swimmer before = Local;
             Local = World.Fish[Slot];
             if (Prediction && World.Pause == 0)
+            {
                 Local = history.Replay(ack, Local, Predict);
+                Replayed = seq - ack;
+            }
             Correction = reset ? 0 : (before.P - Local.P).Length;
             if (reset)
                 frames.Clear();

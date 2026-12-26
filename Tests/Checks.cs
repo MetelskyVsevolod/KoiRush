@@ -183,8 +183,43 @@ class Checks
         }
     }
 
+    static void CheckAckAge()
+    {
+        using (var server = new Server(0))
+        using (var guest = new Client("127.0.0.1", server.Port))
+        {
+            for (int i = 0; i < 30; i++)
+            {
+                guest.Step(0);
+                server.Step();
+            }
+            guest.Step(0); // Consume the last snapshot, then hold the server still.
+            int pending = guest.Pending, tick = guest.World.Tick, ping = guest.Ping;
+            int replayed = guest.Replayed;
+            for (int i = 0; i < 18; i++) guest.Step(0);
+            Check(replayed == pending && guest.Replayed == replayed, "stall adds no replay work");
+            Check(guest.Online && guest.World.Tick == tick && guest.Ping == ping &&
+                  guest.Pending == pending + 18 && guest.Latency == (pending + 18) * 1000 / Arena.Hz,
+                  "ACK age advances between snapshots without changing ping");
+            for (int i = 0; i < 15; i++)
+            {
+                guest.Step(0);
+                server.Step();
+            }
+            Check(guest.World.Tick > tick && guest.Pending < 5, "fresh ACK clears simulated stall");
+            guest.Prediction = false;
+            for (int i = 0; i < 6; i++)
+            {
+                guest.Step(0);
+                server.Step();
+            }
+            Check(guest.Replayed == 0 && guest.Pending > 0, "prediction off has no replay work");
+        }
+    }
+
     static void Main()
     {
+        CheckAckAge();
         CheckLateHost();
         CheckBurst();
         CheckJitter();

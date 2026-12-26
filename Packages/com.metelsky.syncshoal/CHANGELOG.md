@@ -1,3 +1,7 @@
+# 0.6.2
+
+Restore the visual on re-enable when SyncPose receives updates through ReplicaRouter. Cover routed checkpoints, removals while hidden and object ID reuse.
+
 # 0.6.1
 
 SyncPose keeps tracking updates while disabled and shows the latest pose when enabled again. Previously an object that had stopped moving stayed invisible, because resent updates carry the same tick. Add editor-free checks for the component.

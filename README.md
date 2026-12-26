@@ -42,6 +42,8 @@ Select **日本語** below the pond to change languages. The browser remembers y
 
 In the browser, **SITE** times a small HTTP request, **PEER** times a direct connection and **TAB** times a connection between windows. **SIM** is the artificial delay. **ACK** and the graph show the age of the last acknowledged input. **REPLAY** counts inputs reapplied after a snapshot, **FIX** shows the position correction in pixels and **DROP** counts simulated losses.
 
+In native builds, **ACK** grows every simulation tick while the server is silent. **PING** holds the last measured round trip and **REPLAY** shows only the inputs actually reapplied at the last snapshot.
+
 ## Inside a match
 
 | Source | What to look for |

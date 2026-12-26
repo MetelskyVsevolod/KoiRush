@@ -47,6 +47,27 @@ static class PoseChecks
         return new Pose(new Vector3(x), new Quaternion());
     }
 
+    static void CheckRoutedPose()
+    {
+        var fish = Create(out Transform visual);
+        var router = new ReplicaRouter<Pose>();
+        router.Register(12, 3, fish);
+        Test(router.Receive(3, 12, 1, 10, At(6)) && visual.gameObject.activeSelf, "routed spawn");
+        SetEnabled(fish, false);
+        SetEnabled(fish, true);
+        Test(visual.gameObject.activeSelf && visual.position.x == 6, "routed pose survives re-enable");
+        SetEnabled(fish, false);
+        Test(router.Restore(3, 12, new ReplicaCheckpoint<Pose>(1, 11, true, At(8))) &&
+             !visual.gameObject.activeSelf, "routed checkpoint while hidden");
+        SetEnabled(fish, true);
+        Test(visual.gameObject.activeSelf && visual.position.x == 8, "show latest routed checkpoint");
+        SetEnabled(fish, false);
+        Test(router.Despawn(3, 12, 1, 12), "routed removal while disabled");
+        SetEnabled(fish, true);
+        Test(!visual.gameObject.activeSelf && !router.Receive(3, 12, 1, 13, At(9)), "routed tombstone");
+        Test(router.Receive(3, 12, 2, 0, At(10)) && visual.gameObject.activeSelf, "routed respawn");
+    }
+
     static void Main()
     {
         Transform visual;
@@ -71,6 +92,7 @@ static class PoseChecks
         Test(!visual.gameObject.activeSelf && !fish.Receive(0, 4, At(9)), "removed object stays hidden");
         Test(fish.Receive(1, 0, At(2)) && visual.gameObject.activeSelf, "reused ID");
 
+        CheckRoutedPose();
         var broken = new SyncPose();
         Message(broken, "Awake");
         Test(Debug.errors == 1 && !broken.enabled && !broken.Receive(0, 1, At(1)), "missing visual");

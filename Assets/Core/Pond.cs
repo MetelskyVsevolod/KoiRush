@@ -314,10 +314,10 @@ namespace KoiRush
                      Cream);
                 Text(240, 290,
                      ja ? "PING " + p.Ping + " MS   ACK " + p.Latency + " MS   再生 " +
-                              (p.Prediction ? p.Pending : 0) + "   補正 " + p.Correction.ToString("0.0") +
+                              p.Replayed + "   補正 " + p.Correction.ToString("0.0") +
                               " PX   損失 " + p.Dropped
                         : "PING " + p.Ping + " MS   ACK " + p.Latency + " MS    REPLAY " +
-                              (p.Prediction ? p.Pending : 0) + "    FIX " + p.Correction.ToString("0.0") +
+                              p.Replayed + "    FIX " + p.Correction.ToString("0.0") +
                               " PX    DROP " + p.Dropped,
                      Sun);
             }
